@@ -1,14 +1,16 @@
 # Neon Survivor · Shapewalker
 
-Com Node.js 24, rode `node server.mjs` e abra http://localhost:8080. Não há pacotes para instalar. Abra duas abas e clique em Battle Royale nas duas para testar a fila. Execute `node test.mjs` para verificar combate, sorteio de melhorias e uma partida com dois clientes e banco temporário.
+Com Node.js 24, rode `node server.mjs` e abra http://localhost:8080. Não há pacotes para instalar. Abra duas abas e clique em Battle Royale nas duas para explorar o mesmo mapa. Execute `node test.mjs` para verificar combate, sorteio de melhorias e uma partida com dois clientes e banco temporário.
 
 ## Jogar
 
 Use WASD, setas ou arraste no campo. O disparo é automático. No solo, espaço pausa e Esc sai. Os dez melhores tempos de partidas encerradas por derrota ficam neste navegador. A posição durante a partida compara seu tempo com os recordes no início da rodada. Empates de tempo compartilham a posição provisória.
 
-No Battle Royale, a contagem de seis segundos começa com dois jogadores. Entram até oito por sala. O aro azul identifica seu piloto. O triângulo causa 14 de dano por acerto, o círculo se move mais rápido e o quadrado recebe 15% menos dano de disparos. A zona se fecha em 80 segundos. Sair ou perder a conexão por mais de cinco segundos elimina o jogador. O último sobrevivente vence. Eliminação simultânea pode resultar em empate sem vencedor.
+O Battle Royale é uma Grade compartilhada de 3.600 × 3.600 unidades com PvP aberto. Entre mesmo sozinho. Cada mapa comporta oito pilotos e continua ativo enquanto houver alguém nele. A entrada concede três segundos de proteção nos dois sentidos. O losango junto ao apelido indica proteção. Use WASD, setas ou arraste. O radar marca seu piloto em azul, rivais em vermelho, criaturas próximas em amarelo, vórtices em roxo e docas de reparo em verde.
 
-O servidor calcula a posição, o dano, a zona e o tempo. O ranking compartilhado guarda as dez melhores marcas exibidas por tempo, com vitória como desempate. A estrela marca vitórias. Apelidos são públicos e podem se repetir. O banco guarda as partidas de pelo menos um segundo, sem contas. Não há ranking global para o solo.
+O disparo automático busca o alvo mais próximo. Pressione P ou use o botão de mira para priorizar rivais em até 355 unidades. Clique ou toque em um rival para dar preferência a ele. Sem pilotos no alcance, a mira volta às criaturas em até 430 unidades. Corpos interceptam disparos. Os fragmentos de XP pertencem a quem os recolher primeiro. A cada cinco pontos, o piloto recupera até seis pontos de escudo e sobe de nível até 99. Os dez primeiros avanços aumentam o dano em um ponto cada.
+
+O servidor calcula os movimentos, inimigos, fusões, disparos, coletas, danos e tempos individuais. A rodada de cada jogador termina ao morrer, sair ou perder a conexão por mais de cinco segundos. O ranking da Grade usa tempo de sobrevivência, abates de pilotos e depois abates de criaturas para desempate. As pontuações da antiga arena permanecem em uma tabela separada. Apelidos são públicos e podem se repetir. O banco guarda partidas de pelo menos um segundo. Execute `node world.test.mjs` para testar o combate compartilhado.
 
 ## Balanceamento solo
 

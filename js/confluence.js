@@ -46,9 +46,9 @@ function fuse(members){
     e.cooldown=45;
     return e;
 }
-export function confluence(group,p,dt){
+export function confluence(group,p,dt,visible=e=>e.inView(p)){
     for(const e of group)if(e.bound&&!group.includes(e.bound))e.bound=null;
-    const valid=e=>group.includes(e)&&e.hp>0&&!e.isBoss&&e.inView(p);
+    const valid=e=>group.includes(e)&&e.hp>0&&!e.isBoss&&visible(e);
     for(const a of group){
         if(!a.links)continue;
         if(!valid(a)||!a.links.every(b=>valid(b)&&near(a,b))){

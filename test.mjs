@@ -21,14 +21,24 @@ const send=body=>fetch(url+'arena',{method:'POST',headers:{'Content-Type':'appli
 try{
     await wait(500);
     const a=await send({join:true,name:'Nova',shape:'triangle'});
+    const alone=await send({...a,hp:9000,seconds:99999});
+    assert.equal(alone.players.length,1);
+    assert.equal(alone.players[0].hp,100);
+    assert(alone.mobs.length>0);
     const b=await send({join:true,name:'Vega',shape:'circle'});
-    let states;
-    for(let i=0;i<180;i++){
-        states=await Promise.all([send({...a,hp:9000,seconds:99999}),send(b)]);
-        if(states.every(s=>s.result))break;
-        await wait(100);
-    }
-    assert.equal(states.filter(s=>s.result?.won).length,1);
+    const together=await send(b);
+    assert.equal(together.players.length,2);
+    assert.equal(together.tick>=alone.tick,true);
+    assert.equal(together.players[0].id,a.id);
+    const next=await send({...a,dx:1});
+    await wait(1200);
+    const moved=await send(a);
+    assert(moved.players[0].x>next.players[0].x);
+    await send({...a,leave:true});
+    const survivor=await send(b);
+    assert.equal(survivor.players.length,1);
+    assert(!survivor.result);
+    await send({...b,leave:true});
     const board=await fetch(url+'ranking').then(r=>r.json());
     assert.equal(board.length,2);
     assert(board.every(p=>p.seconds>0 && p.seconds<18));

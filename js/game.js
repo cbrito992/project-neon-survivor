@@ -25,8 +25,8 @@ const i18n = {
     en: {
         equipped:"Equipped powers", continueGame:"Resume",
         sound: "Sound", music: "Music", effects: "Effects", mute: "Mute",
-        guide: "Blue ring marks you. WASD or drag to move. Stay inside the circle. Automatic fire.",
-        explain: "Survival time per run · ★ Victory",
+        guide: "WASD or drag · Auto-fire · Select red pilots · P changes priority",
+        explain: "Survival time per run · PvP · PvE",
         controls: "WASD or drag  /  Auto-fire",
         menu_lore: "Lore",
         menu_support: "Support",
@@ -92,8 +92,8 @@ const i18n = {
     pt: {
         equipped:"Poderes equipados", continueGame:"Continuar",
         sound: "Som", music: "Música", effects: "Efeitos", mute: "Silenciar",
-        guide: "Você é o piloto com aro azul. Mova-se com WASD ou arraste. Fique dentro do círculo. Disparo automático.",
-        explain: "Tempo de sobrevivência por partida · ★ Vitória",
+        guide: "WASD ou arraste · Tiro automático · Toque num rival vermelho · P troca a prioridade",
+        explain: "Tempo de sobrevivência por partida · PvP · PvE",
         controls: "WASD ou arraste  /  Tiro automático  /  I inventário",
         menu_lore: "Crônicas",
         menu_support: "Apoiar",
@@ -159,8 +159,8 @@ const i18n = {
     es: {
         equipped:"Poderes equipados", continueGame:"Continuar",
         sound: "Sonido", music: "Música", effects: "Efectos", mute: "Silenciar",
-        guide: "Tu aro es azul. Usa WASD o arrastra. Quédate dentro del círculo. Disparo automático.",
-        explain: "Tiempo por partida · ★ Victoria",
+        guide: "WASD o arrastra · Disparo automático · Toca un rival rojo · P cambia la prioridad",
+        explain: "Tiempo por partida · PvP · PvE",
         controls: "WASD o arrastra  /  Disparo automático",
         menu_lore: "Crónicas",
         menu_support: "Apoyar",
@@ -313,7 +313,7 @@ function playSound(audioElement) {
 }
 
 document.addEventListener('click', () => {
-    if (!gameActive && menu && menu.style.display !== 'none' && AUDIO.introneon && AUDIO.introneon.paused) {
+    if (!document.querySelector("dialog[open]") && !gameActive && menu && menu.style.display !== 'none' && AUDIO.introneon && AUDIO.introneon.paused) {
         playSound(AUDIO.introneon);
     }
 }, { once: true });

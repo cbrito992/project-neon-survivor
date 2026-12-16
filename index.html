@@ -36,7 +36,7 @@
             <div id="bonus"></div>
             <button id="playBtn" class="neon-btn play-btn epic-play" data-i18n="menu_play">ENTER THE GRID</button>
 
-            <button id="online">Battle Royale <small>2 – 8 &nbsp; / &nbsp; ONLINE</small></button>
+            <button id="online">Battle Royale <small>1 – 8 · PvPvE</small></button>
             <nav>
                 <button id="ranking">Ranking</button>
                 <button id="openLoreBtn" class="neon-btn small-btn pill-btn" style="flex: 1;" data-i18n="menu_lore">DATA ARCHIVES</button>
@@ -67,8 +67,9 @@
                         <button type="button" data-mute aria-pressed="false" data-i18n="mute">Silenciar</button>
                     </div>
                 </details></div>
-        <canvas id="field" width="720" height="720" hidden></canvas>
-        <p data-i18n="guide"></p>
+        <canvas id="field" hidden></canvas>
+        <button id="focus" type="button"></button>
+        <p id="arenaGuide" data-i18n="guide"></p>
         <form method="dialog"><button data-i18n="lore_return"></button></form>
     </dialog>
 

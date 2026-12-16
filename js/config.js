@@ -49,6 +49,7 @@ export const POWER_UPS = [
 ];
 
 function sound(src) {
+    if(typeof Audio==="undefined")return {};
     const track = new Audio();
     track.preload = 'none';
     track.src = src;
