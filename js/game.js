@@ -339,7 +339,6 @@ let enemies = [];
 let projectiles = [];
 let xpGems = [];
 let orbs = [];
-let debris = [];
 let floatingTexts = [];
 const particles = new ParticleSystem();
 
@@ -516,18 +515,6 @@ if(retryBtn) {
     });
 }
 
-function generateDebris() {
-    debris = [];
-    for (let i = 0; i < 200; i++) {
-        debris.push({
-            x: (Math.random() - 0.5) * 6000,
-            y: (Math.random() - 0.5) * 6000,
-            size: Math.random() * 8 + 2,
-            rot: Math.random() * Math.PI * 2
-        });
-    }
-}
-
 function startGame(shape) {
     cancelAnimationFrame(animationFrameId);
 
@@ -546,7 +533,7 @@ function startGame(shape) {
     lastFrameTime = performance.now();
     nextDirectorSpawn = 2;
     nextBossAt = BOSS_INTERVAL;
-    gridWorld = new GridWorld();
+    gridWorld = new GridWorld(currentLang);
 
     bossPhase = false;
     hasWarnedBoss = false;
@@ -557,7 +544,6 @@ function startGame(shape) {
     if(warningMessage) warningMessage.style.display = 'none';
     if(bossHpContainer) bossHpContainer.style.display = 'none';
 
-    generateDebris();
 
     currentXP = 0;
     xpToNextLevel = 10;
@@ -788,13 +774,12 @@ function update(deltaFrames = 1) {
     }
 
     const gridResult = gridWorld?.update(player, enemies, deltaFrames);
-    if (gridResult?.xp) {
-        currentXP += gridResult.xp;
-        if (currentXP >= xpToNextLevel) return triggerLevelUp();
+    if (gridResult.message) {
+        floatingTexts.push({ x: player.x, y: player.y - 45, text: gridResult.message,
+            life: 1.4, color: gridResult.color, centered: true });
     }
-    if (gridResult?.message) {
-        floatingTexts.push({ x: player.x, y: player.y - 45, text: gridResult.message, life: 2, color: gridResult.color });
-    }
+    currentXP += gridResult.xp;
+    if (currentXP >= xpToNextLevel) return triggerLevelUp();
 
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
         let ft = floatingTexts[i];
@@ -882,10 +867,6 @@ function update(deltaFrames = 1) {
                     else if (e1.shape === 'square' && e2.shape === 'square') {
                         e1.specialTimer = 60; e2.specialTimer = 60;
                         e1.speed = 5; e2.speed = 5;
-                        if (Math.random() < 0.1) {
-                            debris.push({x: e1.x, y: e1.y, size: 4, rot: Math.random()});
-                            if (debris.length > 200) debris.shift();
-                        }
                     }
 
                     let overlap = (minDist - dist) / 2;
@@ -944,7 +925,7 @@ function update(deltaFrames = 1) {
 
         let bossAttackCooldown = Math.max(500, 1500 - (bossLevel * 150));
 
-        if (enemy.isBoss && now - enemy.lastAttackTime > bossAttackCooldown) {
+        if (enemy.hp > 0 && enemy.isBoss && now - enemy.lastAttackTime > bossAttackCooldown) {
             let pColor = '#ff0055';
 
             if (enemy.attackPhase === 0) {
@@ -972,16 +953,16 @@ function update(deltaFrames = 1) {
             enemy.lastAttackTime = now;
         }
 
-        if (!enemy.isBoss && enemy.type === 'ranged' && now - enemy.lastAttackTime > 2200) {
+        if (enemy.hp > 0 && !enemy.isBoss && enemy.type === 'ranged' && now - enemy.lastAttackTime > 2200) {
             projectiles.push(new Projectile(enemy.x, enemy.y, player.x, player.y, '#b36cff', 8, true, enemy.shape));
             enemy.lastAttackTime = now + Math.random() * 400;
         }
 
-        if (distance < player.shieldRadius && player.shield > 0) {
+        if (enemy.hp > 0 && distance < player.shieldRadius && player.shield > 0) {
             if (player.takeDamage(enemy.isBoss ? 14 : 5)) playSound(AUDIO.colision);
             if (!enemy.isBoss) enemy.hp -= 0.5 * deltaFrames;
         }
-        else if (distance < player.size / 2 + enemy.size / 2) {
+        else if (enemy.hp > 0 && distance < player.size / 2 + enemy.size / 2) {
             if (player.takeDamage(enemy.isBoss ? 14 : 5)) {
                 triggerShake();
                 playSound(AUDIO.colision);
@@ -1114,22 +1095,8 @@ function draw() {
     ctx.translate(camX, camY);
 
     drawGrid(camX, camY);
-    gridWorld?.draw(ctx);
-
-    ctx.strokeStyle = bossPhase ? 'rgba(255, 50, 50, 0.2)' : 'rgba(0, 255, 255, 0.1)';
-    ctx.lineWidth = 2;
+    gridWorld.draw(ctx,player,canvas);
     const visible = o => Math.abs(o.x-player.x) < 860 && Math.abs(o.y-player.y) < 580;
-    debris.forEach(d => {
-        if (!visible(d)) return;
-        ctx.save();
-        ctx.translate(d.x, d.y);
-        ctx.rotate(d.rot);
-        ctx.beginPath();
-        ctx.rect(-d.size/2, -d.size/2, d.size, d.size);
-        ctx.stroke();
-        ctx.restore();
-    });
-
     xpGems.forEach(gem => visible(gem) && gem.draw(ctx));
     orbs.forEach(orb => visible(orb) && orb.draw(ctx));
 
@@ -1162,7 +1129,8 @@ function draw() {
         ctx.save();
         ctx.globalAlpha = Math.min(ft.life, 1.0);
         ctx.fillStyle = ft.color;
-        ctx.font = "bold 18px Orbitron";
+        ctx.font = "bold 18px monospace";
+        if (ft.centered) ctx.textAlign = 'center';
         ctx.fillText(ft.text, ft.x, ft.y);
         ctx.restore();
     });

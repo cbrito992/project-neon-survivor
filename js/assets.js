@@ -2,9 +2,9 @@ const imageCache = new Map();
 
 export const SPRITES = {
     players: {
-        triangle: 'assets/triangle_player.png',
-        circle: 'assets/circle_player.png',
-        square: 'assets/square_player.png'
+        triangle: 'assets/neon_triangle.png',
+        circle: 'assets/neon_circle.png',
+        square: 'assets/neon_square.png'
     },
     enemies: {
         triangle: 'assets/triangle_enemy.png',

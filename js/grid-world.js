@@ -1,53 +1,178 @@
-const COLORS = { shrine:'#d8b45a', relic:'#9d7cff', crystal:'#ff6b57', corruption:'#8b2f73' };
+const COLORS = { shrine:'#64ffad', relic:'#c19aff', crystal:'#ffb347', corruption:'#ff467c' };
+const LABELS = {
+    pt: { shrine:'Fique para reparar', full:'Vida e escudo cheios', done:'Reparo concluído',
+        relic:'+5 XP', crystal:'Explosão', empty:'Sem alvos', hit:'Alvos atingidos', corruption:'Drena escudo' },
+    en: { shrine:'Hold to repair', full:'Hull and shield full', done:'Repairs complete',
+        relic:'+5 XP', crystal:'Blast', empty:'No targets', hit:'Targets hit', corruption:'Shield drain' },
+    es: { shrine:'Quédate para reparar', full:'Vida y escudo llenos', done:'Reparación completa',
+        relic:'+5 XP', crystal:'Explosión', empty:'Sin objetivos', hit:'Objetivos alcanzados', corruption:'Drena escudo' }
+};
+const TAU = 2 * Math.PI;
+const BLAST = 340;
+const CHARGE = 90; // frames at 60 Hz
+const radius = f => f.type === 'corruption' ? 145 : 62;
+const full = p => p.shield >= p.shieldMax && p.hp >= p.hpMax;
+
+function ring(ctx,r,amount=1) {
+    ctx.beginPath();
+    ctx.arc(0,0,r,-Math.PI/2,TAU*amount-Math.PI/2);
+    ctx.stroke();
+}
+
+function icon(ctx,type) {
+    ctx.lineWidth=3;
+    if(type==='shrine') {
+        ctx.fillRect(-5,-16,10,32);
+        ctx.fillRect(-16,-5,32,10);
+    } else if(type==='relic') {
+        ctx.beginPath();
+        ctx.moveTo(0,-20); ctx.lineTo(14,0); ctx.lineTo(0,20); ctx.lineTo(-14,0);
+        ctx.closePath(); ctx.stroke();
+        ctx.fillRect(-3,-7,6,14);
+    } else if(type==='crystal') {
+        ring(ctx,7);
+        for(let i=0;i<8;i++) {
+            ctx.fillRect(-2,-21,4,9);
+            ctx.rotate(TAU/8);
+        }
+    } else {
+        ctx.beginPath();
+        ctx.moveTo(0,-22); ctx.lineTo(22,17); ctx.lineTo(-22,17); ctx.closePath(); ctx.stroke();
+        ctx.fillRect(-2,-9,4,12); ctx.fillRect(-2,7,4,4);
+    }
+}
 
 export class GridWorld {
-    constructor() {
+    constructor(lang='pt') {
+        this.labels = LABELS[lang] || LABELS.en;
         this.features = [];
-        this.stars = Array.from({length: 90}, () => ({
-            x: Math.random() * 1280, y: Math.random() * 720,
-            size: Math.random() < 0.12 ? 2 : 1, depth: 0.15 + Math.random() * 0.25
+        this.stars = Array.from({length:90},()=>({
+            x:Math.random()*1280, y:Math.random()*720,
+            size:Math.random()<.12?2:1, depth:.15+Math.random()*.25
         }));
-        const types = ['shrine', 'relic', 'crystal', 'corruption'];
-        for (let i = 0; i < 34; i++) {
-            const angle = Math.random() * Math.PI * 2;
-            const distance = 350 + Math.random() * 2800;
-            this.features.push({ x: Math.cos(angle)*distance, y: Math.sin(angle)*distance,
-                type: types[i % types.length], active: true, charge: 0, pulse: Math.random()*6.28 });
+        // Give each station enough space for its trigger area and label.
+        const types = ['shrine','relic','crystal','corruption'];
+        for(let i=0;i<34;i++) {
+            const f = {type:types[i%4],active:true,charge:0,burst:0};
+            for(let tries=0;tries<60;tries++) {
+                const angle=Math.random()*TAU;
+                const d=i<4 ? 350+Math.random()*180 : 620+Math.random()*2530;
+                f.x=Math.cos(angle)*d;
+                f.y=Math.sin(angle)*d;
+                if(this.features.every(g=>Math.hypot(f.x-g.x,f.y-g.y)>radius(f)+radius(g)+85)) {
+                    this.features.push(f);
+                    break;
+                }
+            }
         }
     }
 
-    update(player, enemies, dt=1) {
-        const result = { xp:0, message:null, color:'#d8b45a' };
-        for (const f of this.features) {
-            if (!f.active) continue;
-            const distance = Math.hypot(player.x-f.x, player.y-f.y);
-            if (f.type === 'corruption' && distance < 145) player.shield = Math.max(0, player.shield-0.025*dt);
-            if (distance > 62) { if (f.type === 'shrine') f.charge = Math.max(0, f.charge-dt*.25); continue; }
-            if (f.type === 'shrine') {
-                f.charge += dt;
-                if (f.charge >= 90) { player.shield=Math.min(player.shieldMax,player.shield+player.shieldMax*.45); player.hp=Math.min(player.hpMax,player.hp+player.hpMax*.15); f.active=false; result.message='WARD RESTORED'; }
-            } else if (f.type === 'relic') { f.active=false; result.xp=5; result.message='ANCIENT SHARD'; result.color='#bda7ff'; }
-            else if (f.type === 'crystal') {
-                f.active=false;
-                for (const enemy of enemies) { const d=Math.hypot(enemy.x-f.x,enemy.y-f.y); if(d<340) enemy.hp-=180*(1-d/500); }
-                result.message='RUNIC BURST'; result.color='#ff806f';
+    update(player,enemies,dt=1) {
+        const result={xp:0,message:null};
+        const labels=this.labels;
+        for(const f of this.features) {
+            if(f.burst>0) f.burst=Math.max(0,f.burst-dt);
+            if(!f.active) continue;
+            const dx=player.x-f.x, dy=player.y-f.y;
+            const d2=dx*dx+dy*dy;
+            const inside=d2<=radius(f)**2;
+            f.near=d2<=(radius(f)+145)**2;
+            f.label=labels[f.type];
+            if(f.type==='corruption') {
+                if(inside) player.shield=Math.max(0,player.shield-.025*dt);
+                continue;
             }
+            if(f.type==='shrine') {
+                if(full(player)) f.label=labels.full;
+                if(!inside || full(player)) { f.charge=0; continue; }
+                f.charge+=dt;
+                if(f.charge<CHARGE) {
+                    f.label=Math.floor(100*f.charge/CHARGE)+'%';
+                    continue;
+                }
+                player.shield=Math.min(player.shieldMax,player.shield+player.shieldMax*.45);
+                player.hp=Math.min(player.hpMax,player.hp+player.hpMax*.15);
+                result.message=labels.done;
+            } else if(f.type==='relic') {
+                if(!inside) continue;
+                result.xp+=5;
+                result.message=labels.relic;
+            } else {
+                if(!f.near) continue;
+                let count=0;
+                for(const e of enemies) {
+                    if(e.hp<=0) continue;
+                    const d=Math.hypot(e.x-f.x,e.y-f.y);
+                    if(d>=BLAST) continue;
+                    count++;
+                    if(inside) e.hp-=180*(1-d/500);
+                }
+                f.label=count ? labels.crystal+' ×'+count : labels.empty;
+                if(!inside || !count) continue;
+                f.burst=24;
+                result.message=labels.hit+' ×'+count;
+            }
+            f.active=false;
+            result.color=COLORS[f.type];
         }
         return result;
     }
 
-    drawSky(ctx, player, canvas, boss) {
-        ctx.save(); ctx.fillStyle=boss?'#160812':'#090714'; ctx.fillRect(0,0,canvas.width,canvas.height);
-        for(const s of this.stars){ const x=((s.x-player.x*s.depth)%canvas.width+canvas.width)%canvas.width; const y=((s.y-player.y*s.depth)%canvas.height+canvas.height)%canvas.height; ctx.globalAlpha=.22+s.depth; ctx.fillStyle=boss?'#d57686':'#c9b7ff'; ctx.fillRect(Math.floor(x),Math.floor(y),s.size,s.size); }
+    drawSky(ctx,player,canvas,boss) {
+        ctx.save();
+        ctx.fillStyle=boss?'#160812':'#090714';
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle=boss?'#d57686':'#c9b7ff';
+        for(const s of this.stars) {
+            const x=((s.x-player.x*s.depth)%canvas.width+canvas.width)%canvas.width;
+            const y=((s.y-player.y*s.depth)%canvas.height+canvas.height)%canvas.height;
+            ctx.globalAlpha=.22+s.depth;
+            ctx.fillRect(Math.floor(x),Math.floor(y),s.size,s.size);
+        }
         ctx.restore();
     }
 
-    draw(ctx) {
-        const time=performance.now()/700;
-        for(const f of this.features){ if(!f.active) continue; const color=COLORS[f.type]; const radius=f.type==='corruption'?145:34; const pulse=1+Math.sin(time+f.pulse)*.08;
-            ctx.save(); ctx.translate(f.x,f.y); ctx.scale(pulse,pulse); ctx.strokeStyle=color; ctx.fillStyle=`${color}18`; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,0,radius,0,Math.PI*2); ctx.fill(); ctx.stroke();
-            if(f.type!=='corruption'){ ctx.rotate(Math.PI/4); ctx.strokeRect(-14,-14,28,28); ctx.rotate(-Math.PI/4); ctx.beginPath(); ctx.arc(0,0,6,0,Math.PI*2); ctx.fillStyle=color; ctx.fill(); }
-            else for(let i=0;i<6;i++){ const a=i*Math.PI/3+time*.1; ctx.beginPath(); ctx.arc(Math.cos(a)*105,Math.sin(a)*105,4,0,Math.PI*2); ctx.fillStyle=color; ctx.fill(); }
+    draw(ctx,player,canvas) {
+        for(const f of this.features) {
+            if(!f.active && !f.burst) continue;
+            const r=radius(f);
+            const pad=f.burst?BLAST:r+100;
+            if(Math.abs(f.x-player.x)>canvas.width/2+pad || Math.abs(f.y-player.y)>canvas.height/2+pad) continue;
+            const color=COLORS[f.type];
+            ctx.save();
+            ctx.translate(f.x,f.y);
+            ctx.strokeStyle=color;
+            if(f.burst) {
+                ctx.globalAlpha=f.burst/24;
+                ctx.lineWidth=6;
+                ring(ctx,BLAST*(1-f.burst/24));
+                ctx.restore();
+                continue;
+            }
+            ctx.fillStyle=color+'16';
+            ctx.lineWidth=2;
+            if(f.type==='corruption') ctx.setLineDash([12,7]);
+            ring(ctx,r);
+            ctx.fill();
+            ctx.setLineDash([]);
+            if(f.charge) {
+                ctx.strokeStyle='#fff';
+                ctx.lineWidth=5;
+                ring(ctx,r-5,f.charge/CHARGE);
+                ctx.strokeStyle=color;
+            }
+            ctx.fillStyle=color;
+            ctx.save();
+            icon(ctx,f.type);
+            ctx.restore();
+            if(f.near) {
+                ctx.textAlign='center';
+                ctx.font='bold 16px monospace';
+                ctx.lineWidth=5;
+                ctx.strokeStyle='#090714';
+                ctx.strokeText(f.label,0,r+23);
+                ctx.fillText(f.label,0,r+23);
+            }
             ctx.restore();
         }
     }

@@ -21,3 +21,9 @@ Use um processo Node persistente na origem do jogo, com HTTPS no proxy e armazen
 Esta é uma versão de teste. A simulação roda a 30 passos por segundo e recebe comandos por HTTP, com no máximo cerca de 14 atualizações por segundo por cliente. Antes de abrir ao público, configure limites de requisições no proxy, teste carga e latência e estabeleça uma política de retenção e moderação de apelidos.
 
 O QR Pix do menu Apoiar está em assets/picpay.svg. A chave de e-mail pode ser lida por qualquer pessoa com acesso à imagem. O jogo não recebe confirmação de pagamento.
+
+## Objetos da grade no solo
+
+Entre com o centro da nave no anel para interagir. A cruz verde repara até 45% do escudo máximo e 15% da vida máxima após 1,5 segundo contínuo. Sair reinicia a carga. O losango violeta concede 5 XP. O cristal laranja só é gasto se houver inimigos em um raio de 340 unidades. O triângulo de alerta marca uma zona persistente que drena 1,5 ponto de escudo por segundo. Rode `node grid.test.mjs` para verificar as interações.
+
+Os sprites neon dos pilotos ficam em assets/neon_triangle.png, assets/neon_circle.png e assets/neon_square.png. Menu e partidas usam os mesmos arquivos de 64 × 64 pixels.

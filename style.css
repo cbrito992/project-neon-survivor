@@ -27,10 +27,10 @@ main{margin:auto 8vw auto 6vw;padding:20px 0}
 #playerName{background:#070e18;font:15px monospace;padding:14px;width:100%}
 .faction-btn,nav button,.columns section{flex:1}
 .faction-btn{font-size:14px;padding:14px 2px;line-height:1.4}
-.faction-btn:before{display:block;font:30px/1 monospace;padding-bottom:8px}
-.triangle:before{content:'△';color:#60e7ed}
-.circle:before{content:'○';color:#ff7997}
-.square:before{content:'□';color:#b7ee73}
+.faction-btn:before{content:'';display:block;width:46px;height:46px;margin:0 auto 6px;background:center/contain no-repeat;image-rendering:pixelated}
+.triangle:before{background-image:url(assets/neon_triangle.png)}
+.circle:before{background-image:url(assets/neon_circle.png)}
+.square:before{background-image:url(assets/neon_square.png)}
 .selected{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--ink))}
 small, .audio-controls,#bonus,.upgrade-desc,dialog p{color:var(--muted);font:12px/1.5 monospace}
 #bonus{text-align:center;min-height:34px;color:var(--accent)}
