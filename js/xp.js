@@ -1,7 +1,8 @@
 export class XPGem {
-    constructor(x,y) { this.x=x; this.y=y; this.size=8; }
+    constructor(x,y) { this.x=x; this.y=y; this.size=8; this.phase=Math.random()*6.28; }
 
     advance(player,dt) {
+        this.phase+=dt*.07;
         const dx=player.x-this.x,dy=player.y-this.y;
         const d=Math.hypot(dx,dy);
         if(!this.pulling && d>=player.size*2*player.stats.magnet+this.size) return false;
@@ -20,10 +21,10 @@ export class XPGem {
             ctx.strokeStyle='#bd9bffac';ctx.lineWidth=2;ctx.beginPath();
             ctx.moveTo(this.prevX,this.prevY);ctx.lineTo(this.x,this.y);ctx.stroke();
         }
-        const x=Math.round(this.x),y=Math.round(this.y);
+        const x=Math.round(this.x),y=Math.round(this.y+Math.sin(this.phase)*2);
         ctx.fillStyle='#efa526';
         ctx.fillRect(x-2,y-6,4,12);
-        ctx.fillRect(x-4,y-3,8,6);
+        ctx.fillRect(x-3-Math.cos(this.phase),y-3,6+2*Math.cos(this.phase),6);
         ctx.fillStyle='#fff4ae';
         ctx.fillRect(x-1,y-4,2,6);
     }
@@ -53,7 +54,8 @@ export class Orb {
 
     draw(ctx) {
         ctx.save();
-        ctx.translate(this.x,this.y);
+        ctx.translate(this.x,this.y+3*Math.sin(this.life*.06));
+        if(this.life<180)ctx.globalAlpha=.55+.45*Math.cos(this.life*.15);
         const color=tint[this.type];
         ctx.strokeStyle=color;
         ctx.fillStyle='#071429';
@@ -63,17 +65,17 @@ export class Orb {
         ctx.closePath();ctx.fill();ctx.stroke();
         ctx.fillStyle=color;
         if(this.type==='saw') {
-            ctx.rotate(performance.now()/400);
+            ctx.rotate(this.life*-.05);
             drawSaw(ctx,13);
         } else if(this.type==='machinegun') {
             for(const x of [-7,0,7]){
-                const y=x?-5:-10;
+                const y=(x?-5:-10)+Math.sin(this.life*.15+x)*3;
                 ctx.fillRect(x-2,y,4,13);
                 ctx.fillRect(x-1,y-2,2,2);
             }
         } else {
             ctx.beginPath();ctx.arc(-1,2,8,0,Math.PI*2);ctx.fill();
-            ctx.fillRect(-2,-9,4,5);ctx.fillRect(3,-12,4,3);
+            ctx.fillRect(-2,-9,4,5);ctx.fillRect(3,-12+Math.sin(this.life*.2)*3,4,3);
             ctx.fillStyle='white';ctx.fillRect(-5,-2,3,3);
         }
         ctx.restore();

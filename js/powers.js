@@ -1,3 +1,4 @@
+import {count} from './relics.js';
 import {damage,interval,dps} from './balance.js';
 
 // The HUD, the selection card and the paused loadout use the same symbols and units.
@@ -25,8 +26,8 @@ export function metric(id,p) {
         case 'gravity_field':return range(p)+' px';
         case 'quantum_core':return fmt(damage(s,false));
         case 'plasma_amplifier':return fmt(10*s.projSize)+' px';
-        case 'multi_launcher':return s.projCount;
-        case 'omega_protocol':return s.projCount+' × '+fmt(1000/interval(s))+'/s';
+        case 'multi_launcher':return count(s);
+        case 'omega_protocol':return count(s)+' × '+fmt(1000/interval(s))+'/s';
         case 'digital_thrusters':return fmt(s.speedMult*100)+'%';
         case 'targeting_ai':return fmt(s.critChance*100)+'%';
         case 'stellar_forge':return fmt(damage(s,true))+' CRIT';
@@ -85,7 +86,7 @@ export function modules(ctx,p) {
             ctx.beginPath();ctx.arc(0,0,42,a,a+step-.13);ctx.stroke();
         }
     }
-    if(p.shield<p.shieldMax && r.nano_repair) {
+    if(p.shield<p.shieldMax && r.nano_repair && t>=(p.repairAt||0)) {
         ctx.fillStyle='#64ffad';
         for(let i=0;i<r.nano_repair+1;i++) {
             const a=i*2.4+angle*.7;

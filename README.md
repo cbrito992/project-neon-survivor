@@ -12,7 +12,7 @@ O servidor calcula a posição, o dano, a zona e o tempo. O ranking compartilhad
 
 ## Balanceamento solo
 
-O escudo absorve primeiro, com excedente descontado da vida. A armadura multiplica o dano por 10 / (10 + armadura). O quadrado parado reduz o impacto em mais 15%. O dano base de cada projétil é 15 × multiplicador / (1 + 0,22 × projéteis adicionais). Cada projétil sorteia seu próprio crítico. A cadência usa um intervalo de 800 ms × (1 − redução de recarga) / (1 + bônus de velocidade de ataque). A previsão de DPS considera todos os projéteis acertando, sem execução nem efeitos temporários.
+O escudo absorve primeiro, com excedente descontado da vida. A armadura multiplica o dano por 10 / (10 + armadura). O quadrado parado reduz o impacto em mais 15%. O dano base de cada projétil é 15 × potência da arma × multiplicador / (1 + 0,22 × projéteis adicionais de módulos / disparos nativos). Cada projétil sorteia seu próprio crítico. A cadência usa um intervalo de 800 ms × fator da arma × (1 − redução de recarga) / (1 + bônus de velocidade de ataque). A previsão de DPS considera todos os projéteis acertando, sem contar execução, alvos secundários ou efeitos temporários.
 
 ## Hospedagem
 
@@ -24,7 +24,7 @@ O QR Pix do menu Apoiar está em assets/picpay.svg. A chave de e-mail pode ser l
 
 ## Objetos da grade no solo
 
-Entre com o centro da nave no anel para interagir. A cruz verde repara até 45% do escudo máximo e 15% da vida máxima após 1,5 segundo contínuo. Sair reinicia a carga. O losango violeta concede 5 XP. O cristal laranja só é gasto se houver inimigos em um raio de 340 unidades. O triângulo de alerta marca uma zona persistente que drena 1,5 ponto de escudo por segundo. Rode `node grid.test.mjs` para verificar as interações.
+Entre com o centro da nave no anel para interagir. A cruz verde repara até 45% do escudo máximo e 15% da vida máxima após 1,5 segundo contínuo. Sair reinicia a carga. O losango violeta concede 5 XP. O cristal laranja só é gasto se houver inimigos em um raio de 340 unidades. O vórtice marca uma zona persistente que drena 1,5 ponto de escudo por segundo. Rode `node grid.test.mjs` para verificar as interações.
 
 Os sprites neon dos pilotos ficam em assets/neon_triangle.png, assets/neon_circle.png e assets/neon_square.png. Menu e partidas usam os mesmos arquivos de 64 × 64 pixels.
 
@@ -57,3 +57,17 @@ No solo, o campo ocupa a janela e acompanha mudanças de orientação. A propor�
 A HUD exibe os níveis e os valores atuais de vida, escudo e XP. Use Espaço ou Pausa para consultar os módulos equipados. A primeira linha resume o DPS estimado, o intervalo entre ataques e a distância de captura em pixels do jogo. As cartas comparam o atributo antes e depois da escolha. O Núcleo Quântico mostra dano de um projétil comum, a Forja mostra dano crítico e o Plasma mostra o raio do projétil. A Matriz exibe a capacidade do escudo arredondada para cima. Os efeitos de luz e acessórios da nave não aumentam a área de colisão.
 
 O Campo Gravitacional atrai os fragmentos capturados até a nave. O XP entra na chegada. O alcance mantém os mesmos valores. Ondas têm variação de até 15% no intervalo e podem chegar pelo mesmo flanco. Os ataques especiais mantêm a direção marcada. Execute `node powers.test.mjs` para validar a adaptação de tela, as prévias e a coleta em movimento.
+
+## Arquivo da Corrupção
+
+No solo, pressione I ou Espaço para pausar. Em Arsenal é possível trocar livremente entre seis armas e três acabamentos de escudo. A aparência da barreira é cosmética. Os módulos e as classes duram uma partida. Consulte Classe para ver os três poderes e Arquivo para observar os movimentos de nove criaturas e ler as pistas de combate.
+
+Cada nível acrescenta 0,006 ao multiplicador de dano. Há 25 escolhas de módulo, a partir do nível 2 e depois a cada quatro níveis. A escolha do 50 vai para o 51. O limite é 99, com 1.356 XP acumulados. A Matriz aumenta a capacidade e a carga em 20 pontos. Nanorreparo recupera 0,4 por segundo por nível, até 1,6, após cinco segundos sem dano e fora dos vórtices.
+
+| Facção | 20 · tecla 1 | 50 · tecla 2 | 99 · tecla 3 |
+| --- | --- | --- | --- |
+| Triângulo | Lanceiro · Estocada | Carrasco · Ceifa | Arconte · Juízo |
+| Quadrado | Sentinela · Repulsão | Guardião · Égide | Bastião · Santuário |
+| Círculo | Errante · Dobra | Tecelão · Maré | Eclipse · Singularidade |
+
+Os poderes também são acionados pelos botões na tela. Cada um tem sua própria recarga, congelada na pausa. A trilha de classes e o arsenal são exclusivos do solo. Execute `node relics.test.mjs` para verificar evolução, efeitos, recargas e chefes.

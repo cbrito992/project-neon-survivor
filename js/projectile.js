@@ -29,6 +29,7 @@ export class Projectile {
     }
 
     update(deltaFrames = 1) {
+        this.oldX=this.x;this.oldY=this.y;
         this.x += this.vx * deltaFrames;
         this.y += this.vy * deltaFrames;
         this.life -= deltaFrames;
@@ -39,6 +40,26 @@ export class Projectile {
         ctx.save();
         ctx.translate(this.x,this.y);
         ctx.rotate(Math.atan2(this.vy,this.vx));
+        const r0=this.size;
+        const length=this.kind==='prism'?Math.min(180,(150-this.life)*18):this.isEnemy?28:46;
+        const fade=Math.min(1,this.life/12);
+        ctx.fillStyle=this.color;
+        for(let k=0;k<5;k++){
+            ctx.globalAlpha=fade*(5-k)*.1;
+            const width=r0*(5-k)*.096;
+            ctx.fillRect(-(k+1)*length/5,-width,length/5+1,2*width);
+        }
+        ctx.globalAlpha=fade;
+        if(this.kind==='prism'){
+            ctx.fillStyle='#ecfaff'; ctx.fillRect(-length,-1,length,2);
+        }
+        if(this.kind==='moon'||this.kind==='hammer'){
+            ctx.rotate(this.life*.2);
+            ctx.lineWidth=r0*.55;ctx.strokeStyle=this.color;ctx.beginPath();
+            ctx.arc(0,0,r0*.86,0,this.kind==='moon'?3.65:6.29);ctx.stroke();
+            ctx.fillStyle='white';ctx.fillRect(-2,-4,4,8);
+            ctx.restore();return;
+        }
         if(this.isEnemy) {
             // A bright circular core with a serrated rim keyed to the attacker.
             const sides={triangle:3,square:4,circle:8,hexagon:6}[this.shape] || 6;
@@ -61,7 +82,7 @@ export class Projectile {
                 ctx.fillStyle=this.forge?'#ff813c':this.color;
                 ctx.globalAlpha=.46;
                 ctx.fillRect(-r*(2.4+.25*level),-r*.31,r*(2.4+.25*level),r*.62);
-                ctx.globalAlpha=1;
+                ctx.globalAlpha=fade;
             }
             if(this.chip || this.tachyon) {
                 ctx.fillStyle=this.tachyon?'#c9acff':'#66fff2';
@@ -80,4 +101,28 @@ export class Projectile {
         }
         ctx.restore();
     }
+}
+
+// Test the full step so fast beams cannot skip a small target at low frame rates.
+export function touches(s,e){
+    const dx=s.x-s.oldX,dy=s.y-s.oldY;
+    const u=Math.max(0,Math.min(1,((e.x-s.oldX)*dx+(e.y-s.oldY)*dy)/(dx*dx+dy*dy||1)));
+    return Math.hypot(e.x-s.oldX-dx*u,e.y-s.oldY-dy*u)<s.size+e.size/2;
+}
+export function impact(s,e,enemies){
+    if(s.kind==='hammer'){
+        for(const other of enemies) if(other!==e&&Math.hypot(e.x-other.x,e.y-other.y)<92)
+            other.hp-=s.damage*.4*(other.guard?.35:1);
+    }
+    if(s.kind==='moon'&&!s.hit){
+        const next=enemies.find(o=>o!==e&&o.hp>0&&Math.hypot(o.x-e.x,o.y-e.y)<180);
+        if(next){
+            const a=Math.atan2(next.y-s.y,next.x-s.x);
+            s.vx=Math.cos(a)*12;s.vy=Math.sin(a)*12;s.damage*=.6;s.hit=[e];return;
+        }
+    }
+    const limit=s.kind==='prism'?2:s.kind==='lance'?1:0;
+    if(limit>(s.hit?.length||0)){
+        (s.hit??=[]).push(e);s.damage*=s.kind==='prism'?.72:.55;
+    }else s.active=false;
 }

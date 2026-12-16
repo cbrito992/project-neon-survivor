@@ -111,18 +111,19 @@
     </div>
 
     <div id="levelUpMenu" class="glass-panel center-panel" style="display: none;">
-        <h1 class="neon-text-pink" style="margin-bottom: 5px;" data-i18n="lvl_title">SYSTEM UPGRADE</h1>
-        <p style="margin-top: 0; color: #0ff; font-size: 14px;" data-i18n="lvl_subtitle">SELECT A NEW PROTOCOL:</p>
+        <h1 id="levelHeading" class="neon-text-pink" style="margin-bottom: 5px;" data-i18n="lvl_title">SYSTEM UPGRADE</h1>
+        <p id="levelHint" style="margin-top: 0; color: #0ff; font-size: 14px;" data-i18n="lvl_subtitle">SELECT A NEW PROTOCOL:</p>
         <div id="upgradeChoices" class="upgrade-container"></div>
     </div>
 
     <div id="bossHpContainer" style="display: none;">
-        <img id="bossPortrait" alt=""><div class="neon-text-pink boss-hp-label" data-i18n="boss_hp">ANOMALY INTEGRITY</div>
+        <img id="bossPortrait" alt=""><div class="neon-text-pink boss-hp-label" id="bossName">ANOMALY INTEGRITY</div>
         <div class="sleek-boss-bar"><div id="bossHpBar" class="sleek-boss-fill"></div></div>
     </div>
 
     <div id="hud" class="glass-hud" style="display: none;">
         <div id="powerStrip"></div>
+        <div id="skills"><button id="skill0"></button><button id="skill1"></button><button id="skill2"></button></div>
         <aside id="scanner">
             <div id="buffs" hidden></div>
             <div class="signal" id="site" hidden>
@@ -184,8 +185,11 @@
     </div>
 
     <section id="pausePanel" class="center-panel" hidden>
-        <h1 data-i18n="equipped"></h1>
+        <nav id="tabs"><button id="armory">Arsenal</button><button id="tree">Classe</button><button id="modules" data-i18n="equipped"></button><button id="codex">Arquivo</button></nav>
+        <div id="rig"><canvas width="260" height="260" id="model"></canvas><div><b id="rankTitle"></b><h2 id="relicTitle"></h2><span id="relicText"></span></div></div>
         <div id="powerSummary"></div>
+        <div id="catalog"></div>
+        <div id="skins"><button id="skin0">Escudo original</button><button id="skin1">Colmeia</button><button id="skin2">Órbita</button></div>
         <div id="powerList"></div>
         <button id="continueGame" class="play-btn" data-i18n="continueGame"></button>
     </section>

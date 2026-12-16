@@ -1,3 +1,4 @@
+import {equipped,waves,stages} from './relics.js';
 import {modules} from './powers.js';
 import { absorb } from './balance.js';
 import { isPressed, joystick } from './input.js';
@@ -21,12 +22,15 @@ export class Player {
         this.friction = 0.85;
 
         this.level = 1;
+        this.skin=0;
+        this.cool=[0,0,0]; this.waves=[]; this.repairAt=0; this.recoil=0;
         this.ranks = {};
         this.clock=0;
         this.pulse=0;
         this.colorPhase = 0;
 
         this.stats = {
+            weapon:0,
             damageMult: 1.0,
             critChance: 0.0,
             critDmg: 1.5,
@@ -85,6 +89,8 @@ export class Player {
 
     update(deltaFrames = 1) {
         this.clock+=deltaFrames;
+        this.recoil=Math.max(0,this.recoil-deltaFrames);
+        while(this.waves.length && this.clock-this.waves[0].start>=32) this.waves.shift();
         this.pulse=Math.max(0,this.pulse-deltaFrames);
         let ax = 0;
         let dy = 0;
@@ -106,7 +112,7 @@ export class Player {
             else this.momentum = 0;
         }
 
-        const finalSpeedMult = (this.stats.speedMult + this.momentum) / Math.max(1, Math.hypot(ax,dy) / this.accel);
+        const finalSpeedMult = (this.stats.speedMult + this.momentum + (this.rushUntil>this.clock?.65:0)) / Math.max(1, Math.hypot(ax,dy) / this.accel);
 
         this.vx += ax * finalSpeedMult * deltaFrames;
         this.vy += dy * finalSpeedMult * deltaFrames;
@@ -134,7 +140,8 @@ export class Player {
         const now = performance.now();
         if (now < this.invulnerableUntil) return false;
         this.invulnerableUntil = now + 280;
-        let finalDamage = baseDamage;
+        this.repairAt=this.clock+300;
+        let finalDamage = baseDamage*(this.guardUntil>this.clock?.4:1);
         if (this.shape === 'square' && Math.abs(this.vx) < 1 && Math.abs(this.vy) < 1) {
             finalDamage *= 0.85;
         }
@@ -155,7 +162,7 @@ export class Player {
 
             if (t.hasShield) {
                 const dynamicScale = this.shieldScaleBase * (0.7 + t.shieldRatio * 0.3);
-                drawNeonShape(ctx, 0, 0, this.size * dynamicScale, this.shape, activeColor, true);
+                drawNeonShape(ctx, 0, 0, this.size * dynamicScale, this.skin===1?"hexagon":this.skin===2?"circle":this.shape, activeColor, true);
             } else {
                 drawNeonShape(ctx, 0, 0, this.size * (0.6 + alpha * 0.4), this.shape, activeColor);
             }
@@ -167,11 +174,14 @@ export class Player {
             ctx.translate(this.x, this.y);
             ctx.rotate(this.rotation);
             ctx.globalAlpha = 0.2 + (this.shield / this.shieldMax) * 0.5;
+            if(this.skin===2){ctx.setLineDash([15,6]);ctx.lineDashOffset=this.clock*.4;}
+            if(this.skin===1)ctx.rotate(this.clock*.009);
             const dynamicScale = this.shieldScaleBase * (0.7 + (this.shield / this.shieldMax) * 0.3);
-            drawNeonShape(ctx, 0, 0, this.size * dynamicScale, this.shape, activeColor, true);
+            drawNeonShape(ctx, 0, 0, this.size * dynamicScale, this.skin===1?"hexagon":this.skin===2?"circle":this.shape, activeColor, true);
             ctx.restore();
         }
 
+        waves(ctx,this);
         modules(ctx,this);
         ctx.save();
         ctx.translate(this.x, this.y);
@@ -179,6 +189,25 @@ export class Player {
         ctx.scale(this.scale, this.scale);
         if (!drawSprite(ctx, this.sprite, this.size * 1.8)) {
             drawNeonShape(ctx, 0, 0, this.size, this.shape, '#fff');
+        }
+        const gun=equipped(this.stats);
+        for(const side of [-1,1]){
+            ctx.save(); ctx.translate(side*16,-3+this.recoil*.52);
+            ctx.rotate(side*(.09+.045*Math.sin(this.clock*.05)));
+            drawSprite(ctx,gun.src,21);
+            if(this.recoil>4){
+                ctx.fillStyle=gun.color;ctx.fillRect(-2,-this.recoil*2,4,this.recoil);
+            }
+            ctx.restore();
+        }
+        ctx.fillStyle=gun.color;
+        for(let i=0;i<3 && this.level>=stages[i];i++){
+            const a=this.clock*.035+i*2.094;
+            ctx.save();ctx.rotate(a);ctx.fillRect(-2,-34,4,7);ctx.restore();
+        }
+        if(this.guardUntil>this.clock||this.rushUntil>this.clock){
+            ctx.strokeStyle=this.baseColor;ctx.lineWidth=3;ctx.beginPath();
+            ctx.arc(0,0,39+Math.sin(this.clock*.25)*3,0,Math.PI*2);ctx.stroke();
         }
         ctx.restore();
     }

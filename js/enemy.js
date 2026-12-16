@@ -1,6 +1,7 @@
+import {creature} from './living.js';
 import {drawNeonShape} from './shapes.js';
 import {CONFIG} from './config.js';
-import {drawSprite,SPRITES} from './assets.js';
+import {SPRITES} from './assets.js';
 import {Projectile} from './projectile.js';
 
 const TAU=Math.PI*2;
@@ -30,6 +31,7 @@ export class Enemy {
         this.side=Math.random()<.5?-1:1;
         this.lean=this.side;
         this.phase=Math.random()*TAU;
+        this.age=this.phase*33; this.gaze=0;
         this.turnIn=40+Math.random()*100;
         this.pace=.92+Math.random()*.16;
         this.enter(x,y);
@@ -68,6 +70,7 @@ export class Enemy {
         const dist=Math.hypot(dx,dy);
         if(this.hp<=0) return dist;
         const aim=Math.atan2(dy,dx);
+        this.age+=dt; this.gaze=aim; if(this.ritual){this.gaze=this.aim;return dist;}
         const visible=Math.abs(dx)<=CONFIG.canvasWidth/2 && Math.abs(dy)<=CONFIG.canvasHeight/2;
         this.cooldown-=dt;
         this.guard=Math.max(0,this.guard-dt);
@@ -88,7 +91,8 @@ export class Enemy {
             }
             return dist;
         }
-        let heading=aim,step=this.speed*dt;
+        let heading=aim,step=this.speed*dt*(this.slow>0?.48:1);
+        if(this.slow>0)this.slow-=dt;
         if(this.dash>0) {
             heading=this.aim;
             step=11*Math.min(this.dash,dt);
@@ -159,7 +163,7 @@ export class Enemy {
         ctx.rotate(this.rotation);
         if(this.isBoss || this.guard) {
             ctx.save();
-            ctx.rotate(performance.now()/1900);
+            ctx.rotate(this.age/110);
             for(let i=0;i<8;i++) {
                 ctx.rotate(TAU/8);
                 ctx.beginPath();
@@ -174,7 +178,7 @@ export class Enemy {
             ctx.fillStyle='#ffe44588';
             ctx.fillRect(-3,10,6,38);
         }
-        if(!drawSprite(ctx,this.isBoss?SPRITES.bosses[this.shape]:this.sprite,size)) {
+        if(!creature(ctx,this,size)) {
             drawNeonShape(ctx,0,0,size,this.shape,this.color);
         }
         ctx.restore();

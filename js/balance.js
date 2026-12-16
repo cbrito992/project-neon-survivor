@@ -1,9 +1,10 @@
+import {equipped,count} from './relics.js';
 // Haste is additive. Faction and tachyon bonuses reduce the base interval.
-export const interval = s => 800 * (1 - s.cooldownRed) / (1 + s.haste);
-export const damage = (s, critical) => 15 * s.damageMult * (critical ? s.critDmg : 1)
-    / (1 + .22 * (s.projCount - 1));
+export const interval = s => 800 * equipped(s).rate * (1 - s.cooldownRed) / (1 + s.haste);
+export const damage = (s, critical) => 15 * equipped(s).power * s.damageMult * (critical ? s.critDmg : 1)
+    / (1 + .22 * (s.projCount - 1) / (1 + equipped(s).extra));
 export const dps = s => damage(s,false) * (1 + s.critChance * (s.critDmg - 1))
-    * s.projCount * 1000 / interval(s);
+    * count(s) * 1000 / interval(s);
 
 export function absorb(p, amount) {
     const hit = amount * 10 / (10 + p.stats.armor);
@@ -12,7 +13,7 @@ export function absorb(p, amount) {
     p.hp = Math.max(0,p.hp - (hit - blocked));
 }
 
-const limits = {digital_thrusters:3, energy_matrix:5, targeting_ai:7, overclock_chip:4,
+const limits = {quantum_core:6,digital_thrusters:3, energy_matrix:5, targeting_ai:7, overclock_chip:4,
     nano_repair:4, plasma_amplifier:4, multi_launcher:2, gravity_field:4,
     tachyon_processor:3, stellar_forge:2, omega_protocol:1};
 const weights = {common:10,rare:6,epic:3,legendary:1};

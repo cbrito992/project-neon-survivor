@@ -80,6 +80,8 @@ export function setupArena(shape,language){
 }
 
 function render(c,state,id){
+    if(!state)return;
+    const phase=performance.now()*.004;
     c.save();
     c.translate(360,360);
     c.fillStyle='#070619';c.fillRect(-360,-360,720,720);
@@ -94,8 +96,10 @@ function render(c,state,id){
     for(const p of state.players){
         c.save();c.translate(p.x,p.y);
         const color=p.id===id?'#60e7ed':'#ff6387';
+        c.fillStyle=color;
+        c.fillRect(-1.5,10,3,5+Math.sin(phase*4+p.x)*2);
         if(!drawSprite(c,SPRITES.players[p.shape],32))drawNeonShape(c,0,0,24,p.shape,color);
-        c.strokeStyle=color;c.lineWidth=1;c.beginPath();c.arc(0,0,19,0,Math.PI*2);c.stroke();
+        c.strokeStyle=color;c.lineWidth=1;c.beginPath();c.arc(0,0,19+Math.sin(phase)*1.2,0,Math.PI*2);c.stroke();
         c.fillStyle=color;c.fillRect(-20,-25,p.hp*.4,3);
         c.font='bold 14px monospace';c.textAlign='center';
         c.fillText(p.name,Math.max(-300,Math.min(300,p.x))-p.x,p.y<-315?36:-31);
@@ -103,6 +107,7 @@ function render(c,state,id){
     }
     for(const [x,y,owner] of state.shots){
         c.fillStyle=owner===id?'#60e7ed':'#ff3957';
+        c.globalAlpha=.32; c.beginPath();c.arc(x,y,8+Math.sin(phase*3),0,Math.PI*2);c.fill();c.globalAlpha=1;
         c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill();
         c.fillStyle='#fff';c.fillRect(x-2,y-2,4,4);
     }

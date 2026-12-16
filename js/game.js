@@ -1,3 +1,6 @@
+import {paths,tier,equipped,count,invoke,promote,xpCost,repair} from './relics.js';
+import {ritual,omen,bosses} from './living.js';
+import {inventory,preview,skillBar} from './hangar.js';
 import {loadout,upgradeText,reticle} from './powers.js';
 import {fitCanvas} from './viewport.js';
 import {scan,radar} from './scanner.js';
@@ -9,7 +12,7 @@ import { CONFIG, SHAPE_RULES, AUDIO, POWER_UPS } from './config.js';
 import { Player } from './player.js';
 import { Enemy } from './enemy.js';
 import { ParticleSystem } from './particles.js';
-import { Projectile } from './projectile.js';
+import { Projectile,impact,touches } from './projectile.js';
 import { XPGem, Orb, drawSaw } from './xp.js';
 import { GridWorld } from './grid-world.js';
 
@@ -65,7 +68,7 @@ const i18n = {
         hud_score: "SCORE:",
         hud_shield: "WARD",
         hud_energy: "VITALITY",
-        pause_btn: "[SPACE] PAUSE",
+        pause_btn: "[I] INVENTORY",
         quit_btn: "[ESC] QUIT",
         go_title: "SIGNAL LOST",
         go_score: "FINAL SCORE:",
@@ -73,15 +76,15 @@ const i18n = {
         go_retry: "REBOOT SYSTEM",
         pu_quantum_n: "Quantum Core", pu_quantum_d: "+10% Damage",
         pu_thrust_n: "Digital Thrusters", pu_thrust_d: "+15% Move Speed",
-        pu_matrix_n: "Energy Matrix", pu_matrix_d: "+20% Max Shield",
-        pu_target_n: "Targeting AI", pu_target_d: "+10% Crit Chance",
-        pu_overclock_n: "Overclock Chip", pu_overclock_d: "+20% Attack Speed",
-        pu_nano_n: "Nano Repair", pu_nano_d: "+2 Shield Regen/sec",
+        pu_matrix_n: "Energy Matrix", pu_matrix_d: "+20 Max Shield",
+        pu_target_n: "Targeting AI", pu_target_d: "+6% Crit Chance",
+        pu_overclock_n: "Overclock Chip", pu_overclock_d: "+12% Attack Speed",
+        pu_nano_n: "Nano Repair", pu_nano_d: "+0.4 Shield Regen/sec · after 5 s unhurt",
         pu_plasma_n: "Plasma Amplifier", pu_plasma_d: "+25% Projectile Size",
         pu_multi_n: "Multi Launcher", pu_multi_d: "+1 Projectile",
         pu_grav_n: "Gravity Field", pu_grav_d: "+50% Magnet Radius",
-        pu_tachyon_n: "Tachyon Processor", pu_tachyon_d: "+15% Cooldown Reduction",
-        pu_forge_n: "Stellar Forge", pu_forge_d: "+30% Dmg, +50% Crit Dmg",
+        pu_tachyon_n: "Tachyon Processor", pu_tachyon_d: "+8% Cooldown Reduction",
+        pu_forge_n: "Stellar Forge", pu_forge_d: "+15% Dmg, +25% Crit Dmg",
         pu_omega_n: "Omega Protocol", pu_omega_d: "+2 Projectiles, +25% Atk Speed"
     },
     pt: {
@@ -89,7 +92,7 @@ const i18n = {
         sound: "Som", music: "Música", effects: "Efeitos", mute: "Silenciar",
         guide: "Você é o piloto com aro azul. Mova-se com WASD ou arraste. Fique dentro do círculo. Disparo automático.",
         explain: "Tempo de sobrevivência por partida · ★ Vitória",
-        controls: "WASD ou arraste  /  Tiro automático",
+        controls: "WASD ou arraste  /  Tiro automático  /  I inventário",
         menu_lore: "Crônicas",
         menu_support: "Apoiar",
         menu_play: "Jogar solo",
@@ -132,7 +135,7 @@ const i18n = {
         hud_score: "PONTOS:",
         hud_shield: "BARREIRA",
         hud_energy: "VITALIDADE",
-        pause_btn: "[ESPAÇO] PAUSA",
+        pause_btn: "[I] INVENTÁRIO",
         quit_btn: "[ESC] SAIR",
         go_title: "SINAL PERDIDO",
         go_score: "PONTUAÇÃO FINAL:",
@@ -140,15 +143,15 @@ const i18n = {
         go_retry: "REINICIAR SISTEMA",
         pu_quantum_n: "Núcleo Quântico", pu_quantum_d: "+10% Dano",
         pu_thrust_n: "Propulsores Digitais", pu_thrust_d: "+15% Velocidade",
-        pu_matrix_n: "Matriz Energética", pu_matrix_d: "+20% Escudo Máximo",
-        pu_target_n: "IA de Mira", pu_target_d: "+10% Chance Crítica",
-        pu_overclock_n: "Chip Overclock", pu_overclock_d: "+20% Vel. de Ataque",
-        pu_nano_n: "Nanorreparo", pu_nano_d: "+2 Regen Escudo/seg",
+        pu_matrix_n: "Matriz Energética", pu_matrix_d: "+20 Escudo Máximo",
+        pu_target_n: "IA de Mira", pu_target_d: "+6% Chance Crítica",
+        pu_overclock_n: "Chip Overclock", pu_overclock_d: "+12% Vel. de Ataque",
+        pu_nano_n: "Nanorreparo", pu_nano_d: "+0.4 Regen Escudo/seg · após 5 s sem dano",
         pu_plasma_n: "Amplificador de Plasma", pu_plasma_d: "+25% Tam. do Projétil",
         pu_multi_n: "Lançador Múltiplo", pu_multi_d: "+1 Projétil",
         pu_grav_n: "Campo Gravitacional", pu_grav_d: "+50% Raio Magnético",
-        pu_tachyon_n: "Processador Táquion", pu_tachyon_d: "+15% Redução de Recarga",
-        pu_forge_n: "Forja Estelar", pu_forge_d: "+30% Dano, +50% Dano Crítico",
+        pu_tachyon_n: "Processador Táquion", pu_tachyon_d: "+8% Redução de Recarga",
+        pu_forge_n: "Forja Estelar", pu_forge_d: "+15% Dano, +25% Dano Crítico",
         pu_omega_n: "Protocolo Ômega", pu_omega_d: "+2 Projéteis, +25% Vel. Ataque"
     },
     es: {
@@ -191,19 +194,19 @@ const i18n = {
         lvl_subtitle: "SELECCIONE UN NUEVO PROTOCOLO:",
         boss_hp: "INTEGRIDAD DE ANOMALÍA",
         hud_time: "TIEMPO:", hud_score: "PUNTAJE:", hud_shield: "ESCUDO", hud_energy: "ENERGÍA",
-        pause_btn: "[ESPACIO] PAUSA", quit_btn: "[ESC] SALIR",
+        pause_btn: "[I] INVENTARIO", quit_btn: "[ESC] SALIR",
         go_title: "SEÑAL PERDIDA", go_score: "PUNTAJE FINAL:", go_time: "TIEMPO VIVO:", go_retry: "REINICIAR SISTEMA",
         pu_quantum_n: "Núcleo Cuántico", pu_quantum_d: "+10% Daño",
         pu_thrust_n: "Propulsores Digitales", pu_thrust_d: "+15% Velocidad",
-        pu_matrix_n: "Matriz Energética", pu_matrix_d: "+20% Escudo Máximo",
-        pu_target_n: "IA de Puntería", pu_target_d: "+10% Prob. Crítica",
-        pu_overclock_n: "Chip Overclock", pu_overclock_d: "+20% Vel. Ataque",
-        pu_nano_n: "Nanoreparación", pu_nano_d: "+2 Regen Escudo/seg",
+        pu_matrix_n: "Matriz Energética", pu_matrix_d: "+20 Escudo Máximo",
+        pu_target_n: "IA de Puntería", pu_target_d: "+6% Prob. Crítica",
+        pu_overclock_n: "Chip Overclock", pu_overclock_d: "+12% Vel. Ataque",
+        pu_nano_n: "Nanoreparación", pu_nano_d: "+0.4 Regen Escudo/seg · tras 5 s sin daño",
         pu_plasma_n: "Amplificador Plasma", pu_plasma_d: "+25% Tam. Proyectil",
         pu_multi_n: "Lanzador Múltiple", pu_multi_d: "+1 Proyectil",
         pu_grav_n: "Campo Gravitacional", pu_grav_d: "+50% Radio Magnético",
-        pu_tachyon_n: "Procesador Taquión", pu_tachyon_d: "+15% Red. Enfriamiento",
-        pu_forge_n: "Forja Estelar", pu_forge_d: "+30% Daño, +50% Daño Crítico",
+        pu_tachyon_n: "Procesador Taquión", pu_tachyon_d: "+8% Red. Enfriamiento",
+        pu_forge_n: "Forja Estelar", pu_forge_d: "+15% Daño, +25% Daño Crítico",
         pu_omega_n: "Protocolo Omega", pu_omega_d: "+2 Proyectiles, +25% Vel. Ataque"
     }
 };
@@ -355,7 +358,7 @@ let bossLevel = 1;
 const bossShapeList = ['square', 'circle', 'triangle', 'hexagon'];
 
 let currentXP = 0;
-let xpToNextLevel = 10;
+let xpToNextLevel = xpCost(1);
 let lastAttackTime = 0;
 
 document.querySelectorAll('.faction-btn').forEach(button => {
@@ -444,11 +447,18 @@ if(quitBtn) {
     });
 }
 
+function cast(i){
+    if(gameActive&&!isPaused&&invoke(player,i,enemies,projectiles)){
+        playSound(AUDIO.powerup);
+        skillBar(player);
+    }
+}
+for(let i=0;i<3;i++)document.getElementById('skill'+i).onclick=()=>cast(i);
 function togglePause() {
     if (!gameActive || levelUpMenu.style.display === 'flex') return;
     isPaused = !isPaused;
     pausePanel.hidden=!isPaused;
-    if(isPaused) loadout(player,POWER_UPS,t);
+    if(isPaused) inventory(player,()=>loadout(player,POWER_UPS,t));
 
     if(pauseBtn) pauseBtn.innerText = isPaused ? ({pt:'Continuar',en:'Resume',es:'Continuar'})[currentLang] : t('pause_btn');
 
@@ -472,7 +482,10 @@ if(pauseBtn) {
 
 window.addEventListener('keydown', (e) => {
     if (document.querySelector('dialog[open]') || (e.code === 'Space' && e.target.closest?.('.sound-menu'))) return;
-    if (e.code === 'Space') {
+    if(e.repeat) return;
+    if(/^Digit[123]$/.test(e.code)) cast(Number(e.code.at(-1))-1);
+    if(e.code==='Space'&&e.target.closest?.('#pausePanel, #skills'))return;
+    if (e.code === 'Space' || e.code==='KeyI') {
         if (gameActive && levelUpMenu && levelUpMenu.style.display !== 'flex' && gameOverMenu && gameOverMenu.style.display !== 'flex') {
             e.preventDefault();
             togglePause();
@@ -540,7 +553,7 @@ function startGame(shape) {
 
 
     currentXP = 0;
-    xpToNextLevel = 10;
+    xpToNextLevel = xpCost(1);
     lastAttackTime = Date.now();
 
     gameStartTime = Date.now();
@@ -583,11 +596,12 @@ function spawnBoss() {
     for (let i = 0; i < 1; i++) {
         let boss = new Enemy(player.x, player.y, currBossShape, 'tank');
         boss.isBoss = true;
-        boss.size = 120 + (bossLevel * 20);
-        boss.hp = 4200 * Math.pow(1.45, bossLevel - 1);
+        boss.size = Math.min(174,132+bossLevel*8);
+        boss.hp = 1750 + (bossLevel-1)*1050;
         boss.maxHp = boss.hp;
-        boss.speed = 1.5 + (bossLevel * 0.15);
-        boss.color = '#ff0055';
+        boss.speed = Math.min(3,1.5+bossLevel*.15);
+        boss.color = {square:'#79c4ff',circle:'#ffa240',triangle:'#ff4262',hexagon:'#ff56ca'}[boss.shape];
+        document.getElementById('bossName').textContent=bosses[boss.shape][0];
         boss.lastAttackTime = Date.now() - totalPausedTime + (i * 600);
         boss.attackPhase = 0;
         boss.enter(player.x,player.y);
@@ -624,6 +638,8 @@ function runThreatDirector() {
         if (!available.length) break;
         const choice = available[Math.floor(Math.random() * available.length)];
         const enemy = new Enemy(player.x, player.y, enemyShape, choice.type);
+        enemy.maxHp=enemy.hp=Math.round(enemy.hp*(1+.058*minute));
+        enemy.speed*=1+Math.min(.42,minute*.022);
         if(grouped) {
             const stagger=(index%2?1:-1)*Math.ceil(index/2)*.24;
             enemy.enter(player.x,player.y,flank+stagger+(Math.random()-.5)*.13);
@@ -646,6 +662,7 @@ function formatTime(seconds) {
 }
 
 function updateHUD() {
+    skillBar(player);
     scan(enemies,gridWorld,player,activeEffects,currentLang);
     if(scoreElement) scoreElement.innerText = score;
     if(timerElement) {
@@ -656,8 +673,8 @@ function updateHUD() {
 
     document.getElementById('hpValue').textContent=Math.ceil(player.hp)+'/'+Math.round(player.hpMax);
     document.getElementById('shieldValue').textContent=Math.ceil(player.shield)+'/'+Math.ceil(player.shieldMax);
-    document.getElementById('xpValue').textContent=currentXP+'/'+xpToNextLevel;
-    const xpPercent = (currentXP / xpToNextLevel) * 100;
+    document.getElementById('xpValue').textContent=player.level===99?'MAX':currentXP+'/'+xpToNextLevel;
+    const xpPercent = player.level===99?100:(currentXP / xpToNextLevel) * 100;
     if(xpBar) xpBar.style.width = `${Math.max(0, Math.min(xpPercent, 100))}%`;
 
     const shieldPercent = (player.shield / player.shieldMax) * 100;
@@ -689,17 +706,38 @@ function updateHUD() {
 }
 
 function triggerLevelUp() {
+    currentXP-=xpToNextLevel;
+    const event=promote(player);
+    xpToNextLevel=xpCost(player.level);
+    if(player.level===99){currentXP=0;xpGems.length=0;}
+    player.pulse=42;
+    updateHUD();
+    if(event==='level')return;
     closeSound();
     isPaused = true;
-    player.level++;
     playSound(AUDIO.clickhud);
     if(levelUpMenu) levelUpMenu.style.display = 'flex';
     if(upgradeChoicesDiv) upgradeChoicesDiv.innerHTML = '';
 
     if(document.activeElement) document.activeElement.blur();
 
-    const choices = draft(POWER_UPS, player.ranks, player.level);
     pauseStartTime = Date.now();
+    const heading=document.getElementById('levelHeading'), hint=document.getElementById('levelHint');
+    if(event==='class'){
+        const i=tier(player)-1;
+        const [title,name,desc,cd]=paths[player.shape][i];
+        heading.textContent=title+' · NV '+player.level;
+        hint.textContent='Ultimate '+(i+1)+' / '+name+' · '+cd+' s';
+        const button=document.createElement('button');
+        button.innerHTML='<b>['+(i+1)+'] '+name+'</b><p>'+desc+'</p>'+t('continueGame');
+        button.onclick=resumeGame;
+        upgradeChoicesDiv.appendChild(button);
+        playSound(AUDIO.powerup);
+        return;
+    }
+    heading.textContent=t('lvl_title');
+    hint.textContent=t('lvl_subtitle');
+    const choices = draft(POWER_UPS, player.ranks, player.level);
     choices.forEach(choice => {
         const btn = document.createElement('button');
         btn.className = `neon-btn upgrade-btn rarity-${choice.rarity}`;
@@ -718,9 +756,6 @@ function triggerLevelUp() {
 
 function resumeGame() {
     totalPausedTime += Date.now() - pauseStartTime;
-    currentXP -= xpToNextLevel;
-    xpToNextLevel = 8 + player.level * 2;
-    if (currentXP >= xpToNextLevel) return triggerLevelUp();
     updateHUD();
     if(levelUpMenu) levelUpMenu.style.display = 'none';
     isPaused = false;
@@ -747,14 +782,23 @@ function findTarget() {
 function shootNearestEnemy() {
     const nearestEnemy=findTarget();
     if (nearestEnemy) {
-        player.scale = 1.3;
+        player.scale = 1.15;
+        player.recoil=10;
+        const gun=equipped(player.stats);
 
         const aim = Math.atan2(nearestEnemy.y-player.y, nearestEnemy.x-player.x);
-        for (let i = 0; i < player.stats.projCount; i++) {
-            const angle = aim + (i % 2 ? -1 : 1) * Math.ceil(i/2) * .105;
+        for (let i = 0; i < count(player.stats); i++) {
+            const index=gun.id==='twin'?Math.max(0,i-1):i;
+            const angle=aim+(index%2?-1:1)*Math.ceil(index/2)*(gun.id==='thorn'?.23:.105);
             const isCrit = Math.random() < player.stats.critChance;
             const proj = new Projectile(player.x, player.y, player.x + Math.cos(angle), player.y + Math.sin(angle),
-                player.getCurrentColor(), damage(player.stats,isCrit), false, player.shape, isCrit);
+                gun.color, damage(player.stats,isCrit), false, player.shape, isCrit);
+            proj.kind=gun.id;
+            if(gun.id==='twin'&&i<2){
+                const offset=i===0?-8:8;
+                proj.x-=Math.sin(aim)*offset; proj.y+=Math.cos(aim)*offset;
+            }
+            if(gun.id==='prism'){proj.vx*=1.8;proj.vy*=1.8;}
             proj.size *= player.stats.projSize;
             proj.core=Math.min(6,player.ranks.quantum_core||0);
             proj.forge=player.ranks.stellar_forge;
@@ -793,19 +837,16 @@ function update(deltaFrames = 1) {
     player.update(deltaFrames);
     if (shakeTime > 0) shakeTime -= deltaFrames;
 
-    if (player.stats.regen > 0 && player.shield < player.shieldMax) {
-        player.shield = Math.min(player.shieldMax, player.shield + (player.stats.regen / 60) * deltaFrames);
-    }
-
     const gridResult = gridWorld?.update(player, enemies, deltaFrames);
 
+    repair(player,deltaFrames);
     if (frameCount % 5 === 0) updateHUD();
     if (gridResult.message) {
         floatingTexts.push({ x: player.x, y: player.y - 45, text: gridResult.message,
             life: 1.4, color: gridResult.color, centered: true });
     }
-    currentXP += gridResult.xp;
-    if (currentXP >= xpToNextLevel) return triggerLevelUp();
+    if(player.level<99)currentXP += gridResult.xp;
+    if(currentXP>=xpToNextLevel){triggerLevelUp();if(isPaused)return;}
 
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
         let ft = floatingTexts[i];
@@ -818,7 +859,7 @@ function update(deltaFrames = 1) {
     let currentCooldown = interval(player.stats);
     if (activeEffects.machinegun > 0) {
         activeEffects.machinegun -= deltaFrames;
-        currentCooldown *= 0.2;
+        currentCooldown *= 0.45;
     }
 
     if (now - lastAttackTime > currentCooldown) {
@@ -831,7 +872,7 @@ function update(deltaFrames = 1) {
         if (gem.advance(player,deltaFrames)) {
             xpGems.splice(i, 1);
             currentXP++;
-            if (currentXP >= xpToNextLevel) return triggerLevelUp();
+            if(currentXP>=xpToNextLevel){triggerLevelUp();if(isPaused)return;}
         }
     }
 
@@ -891,7 +932,8 @@ function update(deltaFrames = 1) {
         if (!proj.active) { projectiles.splice(i, 1); continue; }
 
         if (proj.isEnemy) {
-            if (Math.hypot(proj.x - player.x, proj.y - player.y) < proj.size + player.size / 2) {
+            if(touches(proj,player)){
+                particles.createExplosion(proj.x,proj.y,proj.color);
                 player.takeDamage(proj.damage);
                 triggerShake();
                 playSound(AUDIO.colision);
@@ -900,14 +942,15 @@ function update(deltaFrames = 1) {
         } else {
             for (let j = enemies.length - 1; j >= 0; j--) {
                 const enemy = enemies[j];
-                if (Math.hypot(proj.x - enemy.x, proj.y - enemy.y) < proj.size + enemy.size / 2) {
+                if(enemy.hp>0&&!proj.hit?.includes(enemy)&&touches(proj,enemy)){
                     let damageDealt = proj.damage * (enemy.guard ? .35 : 1);
                     let enemyMaxHp = enemy.maxHp;
 
                     if (player.shape === 'triangle' && (enemy.hp / enemyMaxHp) < 0.20) damageDealt *= 2;
 
                     enemy.hp -= damageDealt;
-                    proj.active = false;
+                    impact(proj,enemy,enemies);
+                    particles.createExplosion(proj.x,proj.y,proj.color);
 
                     if (floatingTexts.length < 26) {
                         floatingTexts.push({
@@ -929,35 +972,7 @@ function update(deltaFrames = 1) {
         const enemy = enemies[i];
         const distance = enemy.update(player.x, player.y, deltaFrames, projectiles);
 
-        let bossAttackCooldown = Math.max(500, 1500 - (bossLevel * 150));
-
-        if (enemy.hp > 0 && enemy.isBoss && enemy.inView(player) && now - enemy.lastAttackTime > bossAttackCooldown) {
-            let pColor = '#ff0055';
-
-            if (enemy.attackPhase === 0) {
-                let amt = 3 + bossLevel;
-                for(let b=0; b<amt; b++) {
-                    let spread = (b - Math.floor(amt/2)) * 50;
-                    projectiles.push(new Projectile(enemy.x, enemy.y, player.x + spread, player.y + spread, pColor, 20, true, enemy.shape));
-                }
-                enemy.attackPhase = 1;
-            }
-            else if (enemy.attackPhase === 1) {
-                let spikes = 8 + (bossLevel * 2);
-                for(let a=0; a<spikes; a++) {
-                    let ang = a * (Math.PI / (spikes/2));
-                    projectiles.push(new Projectile(enemy.x, enemy.y, enemy.x + Math.cos(ang)*100, enemy.y + Math.sin(ang)*100, pColor, 15, true, enemy.shape));
-                }
-                enemy.attackPhase = 2;
-            }
-            else {
-                for(let a=-2; a<=2; a++) {
-                    projectiles.push(new Projectile(enemy.x, enemy.y, player.x + a*40, player.y + a*40, '#ffaa00', 10, true, enemy.shape));
-                }
-                enemy.attackPhase = 0;
-            }
-            enemy.lastAttackTime = now;
-        }
+        if(enemy.isBoss&&ritual(enemy,player,deltaFrames,projectiles,Projectile))playSound(AUDIO.soundbossatk);
 
         if (enemy.hp > 0 && distance < player.shieldRadius && player.shield > 0) {
             if (player.takeDamage(enemy.isBoss ? 14 : enemy.dash ? 10 : 5)) playSound(AUDIO.colision);
@@ -996,7 +1011,8 @@ function update(deltaFrames = 1) {
             if (xpGems.length > 300) xpGems.shift();
 
             particles.createExplosion(enemy.x, enemy.y, enemy.color, enemy.isBoss);
-            for(let drop=0; drop < (enemy.isBoss ? 30 : 1); drop++) {
+            const drops=enemy.isBoss?30:({tank:4,elite:7,ranged:2}[enemy.type]||1);
+            for(let drop=0;player.level<99 && drop<drops && xpGems.length<320;drop++){
                 xpGems.push(new XPGem(enemy.x + (Math.random()*40-20), enemy.y + (Math.random()*40-20)));
             }
 
@@ -1020,7 +1036,7 @@ function update(deltaFrames = 1) {
         try { if(AUDIO.bgm) AUDIO.bgm.play().catch(() => {}); } catch(e) {}
 
         currentBossScoreTarget += 300 + (bossLevel * 100);
-        nextBossAt += BOSS_INTERVAL;
+        nextBossAt = Math.max(nextBossAt+BOSS_INTERVAL,elapsedSeconds+90);
         bossLevel++;
         player.evolveColor();
     }
@@ -1058,10 +1074,10 @@ function draw(deltaFrames = 1) {
         ctx.restore();
     }
 
-    for(const enemy of enemies) if(enemy.warning) enemy.drawWarning(ctx);
+    for(const enemy of enemies) if(enemy.isBoss) omen(ctx,enemy); else if(enemy.warning) enemy.drawWarning(ctx);
     particles.updateAndDraw(ctx, deltaFrames);
     enemies.forEach(enemy => visible(enemy) && enemy.draw(ctx));
-    projectiles.forEach(proj => visible(proj) && proj.draw(ctx));
+    projectiles.forEach(proj => proj.active && visible(proj) && proj.draw(ctx));
     if(player.ranks.targeting_ai) reticle(ctx,player,findTarget());
     player.draw(ctx);
 
@@ -1108,6 +1124,7 @@ function gameLoop(timestamp = performance.now()) {
         update(deltaFrames);
         draw(deltaFrames);
     }
+    if(gameActive&&isPaused&&!pausePanel.hidden)preview(player,timestamp);
     if (gameActive) {
         animationFrameId = requestAnimationFrame(gameLoop);
     }

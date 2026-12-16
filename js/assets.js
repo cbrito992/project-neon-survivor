@@ -16,10 +16,10 @@ export const SPRITES = {
         crystal:'assets/abyss_crystal.png', corruption:'assets/abyss_corruption.png'
     },
     bosses: {
-        triangle: 'assets/titan_triangle.png',
-        circle: 'assets/titan_circle.png',
-        square: 'assets/titan_square.png',
-        hexagon: 'assets/titan_hexagon.png'
+        triangle: 'assets/curse_triangle.png',
+        circle: 'assets/curse_circle.png',
+        square: 'assets/curse_square.png',
+        hexagon: 'assets/curse_hexagon.png'
     }
 };
 

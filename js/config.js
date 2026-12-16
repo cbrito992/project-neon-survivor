@@ -36,15 +36,15 @@ export const FACTIONS = {
 export const POWER_UPS = [
     { id: 'quantum_core', nameKey: 'pu_quantum_n', descKey: 'pu_quantum_d', rarity: 'common', effect: (p) => p.stats.damageMult += 0.10 },
     { id: 'digital_thrusters', nameKey: 'pu_thrust_n', descKey: 'pu_thrust_d', rarity: 'common', effect: (p) => p.stats.speedMult += 0.15 },
-    { id: 'energy_matrix', nameKey: 'pu_matrix_n', descKey: 'pu_matrix_d', rarity: 'common', effect: (p) => { p.shieldMax *= 1.2; p.shield = p.shieldMax; } },
-    { id: 'targeting_ai', nameKey: 'pu_target_n', descKey: 'pu_target_d', rarity: 'rare', effect: (p) => p.stats.critChance += 0.10 },
-    { id: 'overclock_chip', nameKey: 'pu_overclock_n', descKey: 'pu_overclock_d', rarity: 'rare', effect: (p) => p.stats.haste += 0.20 },
-    { id: 'nano_repair', nameKey: 'pu_nano_n', descKey: 'pu_nano_d', rarity: 'rare', effect: (p) => p.stats.regen += 2 },
+    { id: 'energy_matrix', nameKey: 'pu_matrix_n', descKey: 'pu_matrix_d', rarity: 'common', effect: (p) => { p.shieldMax += 20; p.shield += 20; } },
+    { id: 'targeting_ai', nameKey: 'pu_target_n', descKey: 'pu_target_d', rarity: 'rare', effect: (p) => p.stats.critChance += 0.06 },
+    { id: 'overclock_chip', nameKey: 'pu_overclock_n', descKey: 'pu_overclock_d', rarity: 'rare', effect: (p) => p.stats.haste += 0.12 },
+    { id: 'nano_repair', nameKey: 'pu_nano_n', descKey: 'pu_nano_d', rarity: 'rare', effect: (p) => p.stats.regen = Math.round(p.stats.regen*10+4)/10 },
     { id: 'plasma_amplifier', nameKey: 'pu_plasma_n', descKey: 'pu_plasma_d', rarity: 'rare', effect: (p) => p.stats.projSize += 0.25 },
     { id: 'multi_launcher', nameKey: 'pu_multi_n', descKey: 'pu_multi_d', rarity: 'epic', effect: (p) => p.stats.projCount += 1 },
     { id: 'gravity_field', nameKey: 'pu_grav_n', descKey: 'pu_grav_d', rarity: 'epic', effect: (p) => p.stats.magnet += 0.50 },
-    { id: 'tachyon_processor', nameKey: 'pu_tachyon_n', descKey: 'pu_tachyon_d', rarity: 'epic', effect: (p) => p.stats.cooldownRed += 0.15 },
-    { id: 'stellar_forge', nameKey: 'pu_forge_n', descKey: 'pu_forge_d', rarity: 'legendary', effect: (p) => { p.stats.damageMult += 0.30; p.stats.critDmg += 0.50; } },
+    { id: 'tachyon_processor', nameKey: 'pu_tachyon_n', descKey: 'pu_tachyon_d', rarity: 'epic', effect: (p) => p.stats.cooldownRed += 0.08 },
+    { id: 'stellar_forge', nameKey: 'pu_forge_n', descKey: 'pu_forge_d', rarity: 'legendary', effect: (p) => { p.stats.damageMult += 0.15; p.stats.critDmg += 0.25; } },
     { id: 'omega_protocol', nameKey: 'pu_omega_n', descKey: 'pu_omega_d', rarity: 'legendary', effect: (p) => { p.stats.projCount += 2; p.stats.haste += 0.25; } }
 ];
 

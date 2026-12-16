@@ -1,3 +1,4 @@
+import {creature} from './living.js';
 import {SPRITES, loadImage, drawSprite} from './assets.js';
 export const COLORS = { shrine:'#64ffad', relic:'#c19aff', crystal:'#ffb347', corruption:'#ff467c' };
 const LABELS = {
@@ -89,7 +90,7 @@ export class GridWorld {
             f.near=d2<=(radius(f)+145)**2;
             f.label=labels[f.type];
             if(f.type==='corruption') {
-                if(inside) player.shield=Math.max(0,player.shield-.025*dt);
+                if(inside){player.shield=Math.max(0,player.shield-.025*dt); player.repairAt=(player.clock||0)+300;}
                 continue;
             }
             if(f.type==='shrine') {
@@ -190,13 +191,26 @@ export class GridWorld {
             if(danger) ctx.rotate(-this.time*.006);
             else if(f.type!=='shrine') ctx.translate(0,beat*3);
             ctx.fillStyle=color;
-            if(!drawSprite(ctx,SPRITES.sites[f.type],danger ? 268 : 90+beat*3)) icon(ctx,f.type);
+            const t=this.time+Math.abs(f.x);
+            if(f.type==='shrine'||f.type==='crystal'){
+                if(!creature(ctx,{sprite:SPRITES.sites[f.type],type:f.type,age:t,warning:f.near},90+beat*3))icon(ctx,f.type);
+            } else if(!drawSprite(ctx,SPRITES.sites[f.type],danger ? 268 : 90+beat*3)) icon(ctx,f.type);
+            // Broken fragments fall inward at the vortex. The other sites shed sparks.
+            const num=danger?15:7;
+            for(let j=0;j<num;j++){
+                const u=(t*(f.near?.016:.008)+j*.43)%1;
+                const a=j*2.4+u*(danger?2:.45);
+                const d=danger?125-100*u:30+u*(f.near?42:19);
+                ctx.globalAlpha=Math.sin(u*Math.PI)*(f.near?.95:.54);
+                ctx.fillRect(Math.cos(a)*d,Math.sin(a)*d,3,3);
+            }
             ctx.restore();
 
             // Keep a precise boundary for hazards. Friendly sites only light up on approach.
             if(danger || f.near) {
                 ctx.lineWidth=f.inside?3:1.5;
                 ctx.strokeStyle=color+(f.inside?'ff':'99');
+                ctx.lineDashOffset=this.time*(danger?.48:-.26);
                 ctx.setLineDash(danger?[16,6]:[5,8]);
                 ring(ctx,r);
                 ctx.setLineDash([]);

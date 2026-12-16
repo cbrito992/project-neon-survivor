@@ -1,6 +1,7 @@
 export const keys = {};
 export const joystick = { x: 0, y: 0, active: false };
 
+let moveFinger=null;
 let touchStartX = 0;
 let touchStartY = 0;
 
@@ -13,16 +14,21 @@ window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
 
 // Captura de Toque e Arraste (Mobile)
 window.addEventListener('touchstart', e => {
-    if (e.target.tagName !== 'CANVAS') return;
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
+    if (!['gameCanvas','field'].includes(e.target.id)) return;
+    if(joystick.active)return;
+    const finger=e.changedTouches[0];
+    moveFinger=finger.identifier;
+    touchStartX = finger.clientX;
+    touchStartY = finger.clientY;
     joystick.active = true;
 }, { passive: false });
 
 window.addEventListener('touchmove', e => {
     if (!joystick.active) return;
-    let dx = e.touches[0].clientX - touchStartX;
-    let dy = e.touches[0].clientY - touchStartY;
+    const finger=Array.from(e.touches).find(t=>t.identifier===moveFinger);
+    if(!finger)return;
+    let dx = finger.clientX - touchStartX;
+    let dy = finger.clientY - touchStartY;
 
     let dist = Math.hypot(dx, dy);
     let maxDist = 50;
@@ -35,7 +41,8 @@ window.addEventListener('touchmove', e => {
     joystick.y = dy / maxDist;
 }, { passive: false });
 
-window.addEventListener('touchend', () => {
+window.addEventListener('touchend', e => {
+    if(!Array.from(e.changedTouches).some(t=>t.identifier===moveFinger))return;
     joystick.active = false;
     joystick.x = 0;
     joystick.y = 0;
