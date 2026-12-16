@@ -1,7 +1,25 @@
 export class XPGem {
     constructor(x,y) { this.x=x; this.y=y; this.size=8; }
 
+    advance(player,dt) {
+        const dx=player.x-this.x,dy=player.y-this.y;
+        const d=Math.hypot(dx,dy);
+        if(!this.pulling && d>=player.size*2*player.stats.magnet+this.size) return false;
+        if(!player.ranks.gravity_field || d<16) return true;
+        this.pulling=true;
+        this.speed=Math.min(28,(this.speed||5)+1.6*dt);
+        const step=this.speed*dt;
+        if(d<=step+12) return true;
+        this.prevX=this.x; this.prevY=this.y;
+        this.x+=dx*step/d;this.y+=dy*step/d;
+        return false;
+    }
+
     draw(ctx) {
+        if(this.pulling) {
+            ctx.strokeStyle='#bd9bffac';ctx.lineWidth=2;ctx.beginPath();
+            ctx.moveTo(this.prevX,this.prevY);ctx.lineTo(this.x,this.y);ctx.stroke();
+        }
         const x=Math.round(this.x),y=Math.round(this.y);
         ctx.fillStyle='#efa526';
         ctx.fillRect(x-2,y-6,4,12);

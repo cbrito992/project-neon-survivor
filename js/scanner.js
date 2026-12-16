@@ -62,7 +62,7 @@ export function scan(enemies,grid,player,effects,lang) {
 
 // Project inside a clipped, player-centered radar. Small sprites reuse the HUD artwork.
 export function radar(ctx,canvas,player,grid,enemies) {
-    const size=146,scale=.098;
+    const size=146,scale=Math.min(.098,124/Math.max(canvas.width,canvas.height));
     ctx.save();
     ctx.resetTransform();
     ctx.translate(canvas.width-size/2-20,canvas.height-size/2-20);

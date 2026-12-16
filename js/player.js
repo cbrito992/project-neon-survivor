@@ -1,3 +1,4 @@
+import {modules} from './powers.js';
 import { absorb } from './balance.js';
 import { isPressed, joystick } from './input.js';
 import { drawNeonShape } from './shapes.js';
@@ -21,6 +22,8 @@ export class Player {
 
         this.level = 1;
         this.ranks = {};
+        this.clock=0;
+        this.pulse=0;
         this.colorPhase = 0;
 
         this.stats = {
@@ -81,6 +84,8 @@ export class Player {
     }
 
     update(deltaFrames = 1) {
+        this.clock+=deltaFrames;
+        this.pulse=Math.max(0,this.pulse-deltaFrames);
         let ax = 0;
         let dy = 0;
         let isMoving = false;
@@ -167,6 +172,7 @@ export class Player {
             ctx.restore();
         }
 
+        modules(ctx,this);
         ctx.save();
         ctx.translate(this.x, this.y);
         ctx.rotate(this.rotation);

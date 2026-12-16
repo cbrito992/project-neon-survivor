@@ -122,6 +122,7 @@
     </div>
 
     <div id="hud" class="glass-hud" style="display: none;">
+        <div id="powerStrip"></div>
         <aside id="scanner">
             <div id="buffs" hidden></div>
             <div class="signal" id="site" hidden>
@@ -168,21 +169,28 @@
             <div class="hud-bars">
                 <div class="bar-wrapper">
                     <span class="bar-label" style="color: #ffaa00;">XP</span>
-                    <div class="bar-container pill-bar"><div id="xpBar" class="bar-fill xp-fill" style="width: 0%;"></div></div>
+                    <div class="bar-container pill-bar"><div id="xpBar" class="bar-fill xp-fill" style="width: 0%;"></div></div><small id="xpValue"></small>
                 </div>
                 <div class="bar-wrapper">
                     <span class="bar-label" style="color: #0ff;" data-i18n="hud_shield">SHIELD</span>
-                    <div class="bar-container pill-bar"><div id="shieldBar" class="bar-fill shield-fill" style="width: 100%;"></div></div>
+                    <div class="bar-container pill-bar"><div id="shieldBar" class="bar-fill shield-fill" style="width: 100%;"></div></div><small id="shieldValue"></small>
                 </div>
                 <div class="bar-wrapper">
                     <span class="bar-label" style="color: #0f0;" data-i18n="hud_energy">ENERGY</span>
-                    <div class="bar-container pill-bar"><div id="hpBar" class="bar-fill hp-fill" style="width: 100%;"></div></div>
+                    <div class="bar-container pill-bar"><div id="hpBar" class="bar-fill hp-fill" style="width: 100%;"></div></div><small id="hpValue"></small>
                 </div>
             </div>
         </div>
     </div>
 
-    <div id="gameOverMenu" class="glass-panel center-panel" style="display: none;">
+    <section id="pausePanel" class="center-panel" hidden>
+        <h1 data-i18n="equipped"></h1>
+        <div id="powerSummary"></div>
+        <div id="powerList"></div>
+        <button id="continueGame" class="play-btn" data-i18n="continueGame"></button>
+    </section>
+
+    <div id="gameOverMenu"  class="glass-panel center-panel" style="display: none;">
         <h1 class="flash-text" data-i18n="go_title">SIGNAL LOST</h1>
         <h2 class="neon-text-blue"><span data-i18n="go_score">FINAL SCORE:</span> <span id="finalScore" style="color:#fff;">0</span></h2>
         <h3 class="neon-text-pink" style="margin-top:0;"><span data-i18n="go_time">TIME ALIVE:</span> <span id="finalTime" style="color:#fff;">00:00</span></h3>

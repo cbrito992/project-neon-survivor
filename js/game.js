@@ -1,7 +1,9 @@
+import {loadout,upgradeText,reticle} from './powers.js';
+import {fitCanvas} from './viewport.js';
 import {scan,radar} from './scanner.js';
 import {SPRITES} from './assets.js';
 import { setupSound } from './audio-menu.js';
-import { interval, damage, dps, draft } from './balance.js';
+import { interval, damage, draft } from './balance.js';
 import { setupArena, recordSolo, position, soloTimes } from './arena.js';
 import { CONFIG, SHAPE_RULES, AUDIO, POWER_UPS } from './config.js';
 import { Player } from './player.js';
@@ -16,6 +18,7 @@ import { GridWorld } from './grid-world.js';
 // ==========================================
 const i18n = {
     en: {
+        equipped:"Equipped powers", continueGame:"Resume",
         sound: "Sound", music: "Music", effects: "Effects", mute: "Mute",
         guide: "Blue ring marks you. WASD or drag to move. Stay inside the circle. Automatic fire.",
         explain: "Survival time per run · ★ Victory",
@@ -82,6 +85,7 @@ const i18n = {
         pu_omega_n: "Omega Protocol", pu_omega_d: "+2 Projectiles, +25% Atk Speed"
     },
     pt: {
+        equipped:"Poderes equipados", continueGame:"Continuar",
         sound: "Som", music: "Música", effects: "Efeitos", mute: "Silenciar",
         guide: "Você é o piloto com aro azul. Mova-se com WASD ou arraste. Fique dentro do círculo. Disparo automático.",
         explain: "Tempo de sobrevivência por partida · ★ Vitória",
@@ -148,6 +152,7 @@ const i18n = {
         pu_omega_n: "Protocolo Ômega", pu_omega_d: "+2 Projéteis, +25% Vel. Ataque"
     },
     es: {
+        equipped:"Poderes equipados", continueGame:"Continuar",
         sound: "Sonido", music: "Música", effects: "Efectos", mute: "Silenciar",
         guide: "Tu aro es azul. Usa WASD o arrastra. Quédate dentro del círculo. Disparo automático.",
         explain: "Tiempo por partida · ★ Victoria",
@@ -401,7 +406,10 @@ if(playBtn) {
     });
 }
 
+const pausePanel=document.getElementById('pausePanel');
+document.getElementById('continueGame').onclick=()=>togglePause();
 function returnToMenu() {
+    pausePanel.hidden=true;
     closeSound();
     gameActive = false;
     isPaused = false;
@@ -439,6 +447,8 @@ if(quitBtn) {
 function togglePause() {
     if (!gameActive || levelUpMenu.style.display === 'flex') return;
     isPaused = !isPaused;
+    pausePanel.hidden=!isPaused;
+    if(isPaused) loadout(player,POWER_UPS,t);
 
     if(pauseBtn) pauseBtn.innerText = isPaused ? ({pt:'Continuar',en:'Resume',es:'Continuar'})[currentLang] : t('pause_btn');
 
@@ -496,8 +506,11 @@ if(retryBtn) {
 function startGame(shape) {
     cancelAnimationFrame(animationFrameId);
 
+    fitCanvas(canvas,CONFIG);
     previousRuns = soloTimes();
     player = new Player(shape);
+    pausePanel.hidden=true;
+    loadout(player,POWER_UPS,t);
     document.getElementById('pilotPortrait').src=SPRITES.players[shape];
     enemyShape = SHAPE_RULES[shape];
 
@@ -593,7 +606,8 @@ function runThreatDirector() {
     }
     const minute = Math.floor(elapsedSeconds / 60);
     const cap = bossPhase ? 15 : Math.min(45, 18 + minute * 4);
-    nextDirectorSpawn = elapsedSeconds + (bossPhase ? 4.5 : Math.max(3.6, 5.5 - minute * 0.35));
+    const cadence=bossPhase ? 4.5 : Math.max(3.6,5.5-minute*.35);
+    nextDirectorSpawn=elapsedSeconds+cadence*(.85+Math.random()*.30);
     if (enemies.length >= cap) return;
 
     let budget = bossPhase ? 3 : 5 + Math.floor(elapsedSeconds / 45) * 2;
@@ -602,11 +616,19 @@ function runThreatDirector() {
         : [{ type: 'normal', cost: 2 }, { type: 'fast', cost: 1 }, { type: 'ranged', cost: 3 }, { type: 'tank', cost: 5 }, { type: 'elite', cost: 8 }];
 
     if(elapsedSeconds<45) roster.splice(3);
+    const flank=Math.random()*Math.PI*2;
+    const grouped=Math.random()<.38;
+    let index=0;
     while (budget > 0 && enemies.length < cap) {
         const available = roster.filter(entry => entry.cost <= budget);
         if (!available.length) break;
         const choice = available[Math.floor(Math.random() * available.length)];
         const enemy = new Enemy(player.x, player.y, enemyShape, choice.type);
+        if(grouped) {
+            const stagger=(index%2?1:-1)*Math.ceil(index/2)*.24;
+            enemy.enter(player.x,player.y,flank+stagger+(Math.random()-.5)*.13);
+            index++;
+        }
         enemies.push(enemy);
         budget -= choice.cost;
     }
@@ -632,6 +654,9 @@ function updateHUD() {
     }
     if(playerLevelEl) playerLevelEl.innerText = player.level;
 
+    document.getElementById('hpValue').textContent=Math.ceil(player.hp)+'/'+Math.round(player.hpMax);
+    document.getElementById('shieldValue').textContent=Math.ceil(player.shield)+'/'+Math.ceil(player.shieldMax);
+    document.getElementById('xpValue').textContent=currentXP+'/'+xpToNextLevel;
     const xpPercent = (currentXP / xpToNextLevel) * 100;
     if(xpBar) xpBar.style.width = `${Math.max(0, Math.min(xpPercent, 100))}%`;
 
@@ -678,15 +703,13 @@ function triggerLevelUp() {
     choices.forEach(choice => {
         const btn = document.createElement('button');
         btn.className = `neon-btn upgrade-btn rarity-${choice.rarity}`;
-        const preview = { ...player, stats: { ...player.stats } };
-        choice.effect(preview);
-        const before = Math.round(dps(player.stats)), after = Math.round(dps(preview.stats));
-        const delta = before === after ? '' : ' · DPS ' + before + ' → ' + after;
-        btn.innerHTML = `<span class="upgrade-title">${t(choice.nameKey)}  /  ${(player.ranks[choice.id] || 0)+1}</span><span class="upgrade-desc">${t(choice.descKey)}${delta}</span>`;
+        btn.innerHTML=upgradeText(choice,player,t);
         btn.onclick = () => {
             playSound(AUDIO.clickhud);
             choice.effect(player);
             player.ranks[choice.id] = (player.ranks[choice.id] || 0) + 1;
+            player.pulse=42;
+            loadout(player,POWER_UPS,t);
             resumeGame();
         };
         if(upgradeChoicesDiv) upgradeChoicesDiv.appendChild(btn);
@@ -704,7 +727,7 @@ function resumeGame() {
     if(document.activeElement) document.activeElement.blur();
 }
 
-function shootNearestEnemy() {
+function findTarget() {
     if (enemies.length === 0) return;
     let nearestEnemy = null;
     let minDistance = Infinity;
@@ -718,6 +741,11 @@ function shootNearestEnemy() {
         }
     }
 
+    return nearestEnemy;
+}
+
+function shootNearestEnemy() {
+    const nearestEnemy=findTarget();
     if (nearestEnemy) {
         player.scale = 1.3;
 
@@ -728,6 +756,10 @@ function shootNearestEnemy() {
             const proj = new Projectile(player.x, player.y, player.x + Math.cos(angle), player.y + Math.sin(angle),
                 player.getCurrentColor(), damage(player.stats,isCrit), false, player.shape, isCrit);
             proj.size *= player.stats.projSize;
+            proj.core=Math.min(6,player.ranks.quantum_core||0);
+            proj.forge=player.ranks.stellar_forge;
+            proj.chip=player.ranks.overclock_chip;
+            proj.tachyon=player.ranks.tachyon_processor;
             projectiles.push(proj);
         }
     }
@@ -794,10 +826,9 @@ function update(deltaFrames = 1) {
         lastAttackTime = now;
     }
 
-    let magnetRange = (player.size * 2) * player.stats.magnet;
     for (let i = xpGems.length - 1; i >= 0; i--) {
         const gem = xpGems[i];
-        if (Math.hypot(player.x - gem.x, player.y - gem.y) < magnetRange + gem.size) {
+        if (gem.advance(player,deltaFrames)) {
             xpGems.splice(i, 1);
             currentXP++;
             if (currentXP >= xpToNextLevel) return triggerLevelUp();
@@ -878,13 +909,13 @@ function update(deltaFrames = 1) {
                     enemy.hp -= damageDealt;
                     proj.active = false;
 
-                    if (proj.isCrit) {
+                    if (floatingTexts.length < 26) {
                         floatingTexts.push({
                             x: enemy.x + (Math.random() * 20 - 10),
                             y: enemy.y - 20,
-                            text: `${Math.floor(damageDealt)} CRIT!`,
-                            life: 1.5,
-                            color: '#ffea00'
+                            text: Math.round(damageDealt*10)/10+(proj.isCrit?' !':''),
+                            life: proj.isCrit?1.25:.78,
+                            color: proj.isCrit?'#ffea00':'#dcf6ff'
                         });
                     }
 
@@ -1011,7 +1042,7 @@ function draw(deltaFrames = 1) {
 
     drawGrid(camX, camY);
     gridWorld.draw(ctx,player,canvas);
-    const visible = o => Math.abs(o.x-player.x) < 860 && Math.abs(o.y-player.y) < 580;
+    const visible = o => Math.abs(o.x-player.x) < canvas.width/2+220 && Math.abs(o.y-player.y) < canvas.height/2+220;
     xpGems.forEach(gem => visible(gem) && gem.draw(ctx));
     orbs.forEach(orb => visible(orb) && orb.draw(ctx));
 
@@ -1031,6 +1062,7 @@ function draw(deltaFrames = 1) {
     particles.updateAndDraw(ctx, deltaFrames);
     enemies.forEach(enemy => visible(enemy) && enemy.draw(ctx));
     projectiles.forEach(proj => visible(proj) && proj.draw(ctx));
+    if(player.ranks.targeting_ai) reticle(ctx,player,findTarget());
     player.draw(ctx);
 
     floatingTexts.forEach(ft => {
@@ -1084,3 +1116,9 @@ function gameLoop(timestamp = performance.now()) {
 document.addEventListener('visibilitychange', () => {
     if (document.hidden && gameActive && !isPaused) togglePause();
 });
+
+function resizePlayfield() {
+    if(fitCanvas(canvas,CONFIG) && player && (isPaused || !gameActive)) draw(0);
+}
+window.addEventListener('resize',resizePlayfield);
+if(typeof ResizeObserver!=='undefined') new ResizeObserver(resizePlayfield).observe(canvas);

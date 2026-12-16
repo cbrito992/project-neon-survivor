@@ -48,10 +48,12 @@ export class GridWorld {
         this.labels = LABELS[lang] || LABELS.en;
         this.features = [];
         this.time = 0;
-        this.stars = Array.from({length:90},()=>({
-            x:Math.random()*1280, y:Math.random()*720,
+        this.stars = Array.from({length:145},()=>({
+            x:Math.random(), y:Math.random(), drift:Math.random()*TAU,
             size:Math.random()<.12?2:1, depth:.15+Math.random()*.25
         }));
+        this.meteor=null;
+        this.nextMeteor=140+Math.random()*280;
         // Give each station enough space for its trigger area and label.
         const types = ['corruption','relic','crystal','corruption','shrine','corruption','relic','crystal'];
         for(let i=0;i<16;i++) {
@@ -71,6 +73,10 @@ export class GridWorld {
 
     update(player,enemies,dt=1) {
         this.time += dt;
+        if(this.time>=this.nextMeteor) {
+            this.meteor={start:this.time,x:Math.random(),y:Math.random()*.6,side:Math.random()<.5?-1:1};
+            this.nextMeteor=this.time+340+Math.random()*610;
+        }
         const result={xp:0,message:null};
         const labels=this.labels;
         for(const f of this.features) {
@@ -128,8 +134,14 @@ export class GridWorld {
         ctx.fillRect(0,0,canvas.width,canvas.height);
         const sky=loadImage(SPRITES.sky);
         if(sky?.ready) {
-            const offsetX=44*Math.sin(player.x/1250), offsetY=24*Math.sin(player.y/950);
-            ctx.drawImage(sky.image,-48-offsetX,-27-offsetY,canvas.width+96,canvas.height+54);
+            // Cover the viewport without stretching the planet. Focus the portrait crop on it.
+            const img=sky.image;
+            const scale=1.10*Math.max(canvas.width/img.width,canvas.height/img.height);
+            const w=img.width*scale,h=img.height*scale;
+            const focus=canvas.width<canvas.height ? .13 : .5;
+            const panX=focus+.07*Math.sin(player.x/1500)+.035*Math.sin(this.time*.0009);
+            const panY=.42+.18*Math.sin(player.y/1650)+.07*Math.cos(this.time*.0013);
+            ctx.drawImage(img,(canvas.width-w)*panX,(canvas.height-h)*panY,w,h);
             if(boss) {
                 ctx.fillStyle='#b009292e';
                 ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -137,10 +149,20 @@ export class GridWorld {
         }
         ctx.fillStyle=boss?'#ff8d8d':'#c9deff';
         for(const s of this.stars) {
-            const x=((s.x-player.x*s.depth)%canvas.width+canvas.width)%canvas.width;
-            const y=((s.y-player.y*s.depth)%canvas.height+canvas.height)%canvas.height;
-            ctx.globalAlpha=.22+s.depth;
+            const x=((s.x*canvas.width-player.x*s.depth+this.time*s.depth*.14)%canvas.width+canvas.width)%canvas.width;
+            const y=((s.y*canvas.height-player.y*s.depth+this.time*s.depth*.055)%canvas.height+canvas.height)%canvas.height;
+            ctx.globalAlpha=.24+s.depth+.13*Math.sin(this.time*.026+s.drift);
             ctx.fillRect(Math.floor(x),Math.floor(y),s.size,s.size);
+        }
+        if(this.meteor) {
+            const m=this.meteor,age=this.time-m.start;
+            if(age<62) {
+                const x=m.x*canvas.width+age*m.side*6, y=m.y*canvas.height+age*2;
+                for(let i=0;i<18;i++) {
+                    ctx.globalAlpha=.55*Math.sin(age/62*Math.PI)*(1-i/18);
+                    ctx.fillRect(x-i*m.side*3,y-i,3,1.6);
+                }
+            }
         }
         ctx.restore();
     }

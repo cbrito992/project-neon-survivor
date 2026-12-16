@@ -28,6 +28,10 @@ export class Enemy {
         this.rotation=0;
         this.lastAttackTime=0;
         this.side=Math.random()<.5?-1:1;
+        this.lean=this.side;
+        this.phase=Math.random()*TAU;
+        this.turnIn=40+Math.random()*100;
+        this.pace=.92+Math.random()*.16;
         this.enter(x,y);
     }
 
@@ -90,10 +94,24 @@ export class Enemy {
             step=11*Math.min(this.dash,dt);
             this.dash=Math.max(0,this.dash-dt);
         } else if(!this.isBoss && visible) {
-            if(this.type==='normal') heading+=this.side*.67*Math.min(1,dist/170);
+            // Smooth out changes of flank. Commit to the original line once telegraphed.
+            this.phase+=dt*.038*this.pace;
+            this.turnIn-=dt;
+            if(this.turnIn<=0) {
+                if(Math.random()<.68) this.side*=-1;
+                this.turnIn=50+Math.random()*115;
+                this.pace=.92+Math.random()*.16;
+            }
+            this.lean+=(this.side-this.lean)*(1-Math.exp(-dt/13));
+            const sway=Math.sin(this.phase)*.21+Math.sin(this.phase*.43)*.1;
+            step*=this.pace;
+            if(this.type==='normal') heading+=(this.lean*.7+sway)*Math.min(1,dist/145);
+            if(this.type==='fast') heading+=sway*1.7;
+            if(this.type==='elite') heading+=this.lean*.48+sway;
             if(this.type==='ranged') {
-                if(dist<200) step*=-.7;
-                else if(dist<330) heading+=this.side*Math.PI/2;
+                if(dist<205) { step*=-.75; heading+=this.lean*.3; }
+                else if(dist<330) heading+=this.lean*Math.PI/2+sway;
+                else heading+=sway;
             }
             if(this.guard) step*=.45;
         }

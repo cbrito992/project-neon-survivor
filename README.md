@@ -49,3 +49,11 @@ Os cinco tipos de inimigos do solo substituem as reações antigas de colisão p
 | Serafim | Asas rosas | Passe entre os oito raios antes do disparo. |
 
 Doca, relíquia, magma e vórtice mantêm as funções de reparo, experiência, explosão e drenagem. Confira a área de efeito ao se aproximar. A arena online compartilha a paisagem do eclipse e mantém as regras de PvP. Execute `node eclipse.test.mjs` para validar habilidades, prioridades de alerta e integração dos indicadores.
+
+## Poderes e tela responsiva
+
+No solo, o campo ocupa a janela e acompanha mudanças de orientação. A proporção define a área visível, o radar e os pontos de entrada dos inimigos. A resolução interna usa 720 unidades no eixo menor e limita o maior a 1920. A arena competitiva continua quadrada para preservar a mesma área de disputa para todos.
+
+A HUD exibe os níveis e os valores atuais de vida, escudo e XP. Use Espaço ou Pausa para consultar os módulos equipados. A primeira linha resume o DPS estimado, o intervalo entre ataques e a distância de captura em pixels do jogo. As cartas comparam o atributo antes e depois da escolha. O Núcleo Quântico mostra dano de um projétil comum, a Forja mostra dano crítico e o Plasma mostra o raio do projétil. A Matriz exibe a capacidade do escudo arredondada para cima. Os efeitos de luz e acessórios da nave não aumentam a área de colisão.
+
+O Campo Gravitacional atrai os fragmentos capturados até a nave. O XP entra na chegada. O alcance mantém os mesmos valores. Ondas têm variação de até 15% no intervalo e podem chegar pelo mesmo flanco. Os ataques especiais mantêm a direção marcada. Execute `node powers.test.mjs` para validar a adaptação de tela, as prévias e a coleta em movimento.

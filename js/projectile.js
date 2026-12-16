@@ -56,11 +56,27 @@ export class Projectile {
             ctx.fillStyle='#fffbe0';ctx.fillRect(-3,-3,6,6);
         } else {
             const r=this.size;
+            const level=this.core||0;
+            if(level || this.forge) {
+                ctx.fillStyle=this.forge?'#ff813c':this.color;
+                ctx.globalAlpha=.46;
+                ctx.fillRect(-r*(2.4+.25*level),-r*.31,r*(2.4+.25*level),r*.62);
+                ctx.globalAlpha=1;
+            }
+            if(this.chip || this.tachyon) {
+                ctx.fillStyle=this.tachyon?'#c9acff':'#66fff2';
+                for(let i=0;i<(this.chip||0)+(this.tachyon||0);i++) ctx.fillRect(-r*2-5*i,-3,2,6);
+            }
             ctx.fillStyle=this.isCrit?'#ffda47':this.color;
             ctx.beginPath();
             ctx.moveTo(-r*1.8,0);ctx.lineTo(0,-r*.56);
             ctx.lineTo(r,0);ctx.lineTo(0,r*.56);ctx.closePath();ctx.fill();
-            ctx.fillStyle='white';ctx.fillRect(-r*.5,-r*.18,r*1.1,r*.36);
+            ctx.fillStyle='white';
+            const coreWidth=.18+.035*level;
+            ctx.fillRect(-r*.5,-r*coreWidth,r*1.1,r*coreWidth*2);
+            if(this.forge) {
+                ctx.fillStyle='#ffbe60';ctx.fillRect(-r,-r*.62,r,2);ctx.fillRect(-r,r*.62,r,2);
+            }
         }
         ctx.restore();
     }
