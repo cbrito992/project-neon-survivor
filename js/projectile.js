@@ -1,6 +1,3 @@
-import { drawNeonShape } from './shapes.js';
-import { drawSprite, SPRITES } from './assets.js';
-
 export class Projectile {
     // Adicionado parâmetro 'isCrit' no final
     constructor(startX, startY, targetX, targetY, color, damage, isEnemy = false, shape = 'circle', isCrit = false) {
@@ -19,7 +16,7 @@ export class Projectile {
         this.active = true;
         this.life = 150;
         this.isEnemy = isEnemy;
-        this.sprite = isEnemy ? SPRITES.bossShots[shape] : null;
+
 
         const dx = targetX - startX;
         const dy = targetY - startY;
@@ -39,22 +36,32 @@ export class Projectile {
     }
 
     draw(ctx) {
-        if (this.sprite) {
-            ctx.save();
-            ctx.translate(this.x, this.y);
-            const rotation = Math.atan2(this.vy, this.vx) + Math.PI / 2;
-            const drawn = drawSprite(ctx, this.sprite, this.size * 2.4, rotation);
-            ctx.restore();
-            if (drawn) return;
+        ctx.save();
+        ctx.translate(this.x,this.y);
+        ctx.rotate(Math.atan2(this.vy,this.vx));
+        if(this.isEnemy) {
+            // A bright circular core with a serrated rim keyed to the attacker.
+            const sides={triangle:3,square:4,circle:8,hexagon:6}[this.shape] || 6;
+            ctx.fillStyle='#ff254f';
+            ctx.beginPath();
+            for(let i=0;i<sides*2;i++){
+                const angle=i*Math.PI/sides;
+                const r=i%2?10:15;
+                ctx.lineTo(Math.cos(angle)*r,Math.sin(angle)*r);
+            }
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(0,0,7,0,Math.PI*2);
+            ctx.fillStyle='#ffac3d';ctx.fill();
+            ctx.fillStyle='#fffbe0';ctx.fillRect(-3,-3,6,6);
+        } else {
+            const r=this.size;
+            ctx.fillStyle=this.isCrit?'#ffda47':this.color;
+            ctx.beginPath();
+            ctx.moveTo(-r*1.8,0);ctx.lineTo(0,-r*.56);
+            ctx.lineTo(r,0);ctx.lineTo(0,r*.56);ctx.closePath();ctx.fill();
+            ctx.fillStyle='white';ctx.fillRect(-r*.5,-r*.18,r*1.1,r*.36);
         }
-
-        // Se for crítico, a borda do tiro fica branca para dar impacto
-        const strokeColor = this.isCrit ? '#fff' : this.color;
-        drawNeonShape(ctx, this.x, this.y, this.size, this.shape, strokeColor);
-
-        // Adiciona um núcleo dourado brilhante por dentro do tiro crítico
-        if (this.isCrit) {
-            drawNeonShape(ctx, this.x, this.y, this.size * 0.4, this.shape, '#ffea00', false);
-        }
+        ctx.restore();
     }
 }

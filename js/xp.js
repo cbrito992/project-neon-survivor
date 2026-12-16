@@ -1,54 +1,63 @@
-import { drawNeonShape } from './shapes.js';
-
 export class XPGem {
-    constructor(x, y) {
-        this.x = x;
-        this.y = y;
-        this.size = 8;
-        this.color = '#ffaa00';
-        this.active = true;
-    }
+    constructor(x,y) { this.x=x; this.y=y; this.size=8; }
 
     draw(ctx) {
-        ctx.save();
-        ctx.translate(this.x, this.y);
-        ctx.rotate(Date.now() / 200);
-        drawNeonShape(ctx, 0, 0, this.size, 'square', this.color);
-        ctx.restore();
+        const x=Math.round(this.x),y=Math.round(this.y);
+        ctx.fillStyle='#efa526';
+        ctx.fillRect(x-2,y-6,4,12);
+        ctx.fillRect(x-4,y-3,8,6);
+        ctx.fillStyle='#fff4ae';
+        ctx.fillRect(x-1,y-4,2,6);
     }
 }
 
-export class Orb {
-    constructor(x, y, type) {
-        this.x = x;
-        this.y = y;
-        this.size = 20;
-        this.type = type;
-        this.pulse = 0;
+export function drawSaw(ctx,r) {
+    ctx.beginPath();
+    for(let i=0;i<10;i++){
+        const a=i*Math.PI/5;
+        ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+        ctx.lineTo(Math.cos(a+.19)*r*.68,Math.sin(a+.19)*r*.68);
+    }
+    ctx.closePath();
+    ctx.fillStyle='#63ffe9';
+    ctx.fill();
+    ctx.fillStyle='#083441';
+    ctx.beginPath(); ctx.arc(0,0,r*.4,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='white';ctx.fillRect(-2,-2,4,4);
+}
 
-        if (type === 'saw') this.color = '#00ffcc';
-        else if (type === 'machinegun') this.color = '#ffff00';
-        else this.color = '#ff3300';
+const tint={saw:'#63ffe9',machinegun:'#bc9aff',bomb:'#ff995e'};
+export class Orb {
+    constructor(x,y,type) {
+        this.life=60*60;
+        this.x=x;this.y=y;this.type=type;this.size=20;
     }
 
     draw(ctx) {
-        this.pulse += 0.05;
         ctx.save();
-        ctx.translate(this.x, this.y);
-
-        // Gira continuamente
-        ctx.rotate(this.pulse);
-
-        const scale = 1 + Math.sin(this.pulse * 2) * 0.1;
-        ctx.scale(scale, scale);
-
-        // Diamante externo (outline)
-        drawNeonShape(ctx, 0, 0, this.size, 'square', this.color, true);
-
-        // Triângulo interno brilhante (gira ao contrário)
-        ctx.rotate(-this.pulse * 2);
-        drawNeonShape(ctx, 0, 0, this.size * 0.5, 'triangle', '#fff', false);
-
+        ctx.translate(this.x,this.y);
+        const color=tint[this.type];
+        ctx.strokeStyle=color;
+        ctx.fillStyle='#071429';
+        ctx.lineWidth=2;
+        ctx.beginPath();
+        for(let i=0;i<6;i++) ctx.lineTo(20*Math.cos(Math.PI*i/3),20*Math.sin(Math.PI*i/3));
+        ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.fillStyle=color;
+        if(this.type==='saw') {
+            ctx.rotate(performance.now()/400);
+            drawSaw(ctx,13);
+        } else if(this.type==='machinegun') {
+            for(const x of [-7,0,7]){
+                const y=x?-5:-10;
+                ctx.fillRect(x-2,y,4,13);
+                ctx.fillRect(x-1,y-2,2,2);
+            }
+        } else {
+            ctx.beginPath();ctx.arc(-1,2,8,0,Math.PI*2);ctx.fill();
+            ctx.fillRect(-2,-9,4,5);ctx.fillRect(3,-12,4,3);
+            ctx.fillStyle='white';ctx.fillRect(-5,-2,3,3);
+        }
         ctx.restore();
     }
 }

@@ -51,15 +51,15 @@ export class GridWorld {
             size:Math.random()<.12?2:1, depth:.15+Math.random()*.25
         }));
         // Give each station enough space for its trigger area and label.
-        const types = ['shrine','relic','crystal','corruption'];
-        for(let i=0;i<34;i++) {
-            const f = {type:types[i%4],active:true,charge:0,burst:0};
+        const types = ['corruption','relic','crystal','corruption','shrine','corruption','relic','crystal'];
+        for(let i=0;i<16;i++) {
+            const f = {type:types[i%types.length],active:true,charge:0,burst:0};
             for(let tries=0;tries<60;tries++) {
                 const angle=Math.random()*TAU;
-                const d=i<4 ? 350+Math.random()*180 : 620+Math.random()*2530;
+                const d=f.type==='corruption' ? 600+Math.random()*2500 : 900+Math.random()*2200;
                 f.x=Math.cos(angle)*d;
                 f.y=Math.sin(angle)*d;
-                if(this.features.every(g=>Math.hypot(f.x-g.x,f.y-g.y)>radius(f)+radius(g)+85)) {
+                if(this.features.every(g=>Math.hypot(f.x-g.x,f.y-g.y)>radius(f)+radius(g)+330)) {
                     this.features.push(f);
                     break;
                 }
@@ -170,8 +170,9 @@ export class GridWorld {
                 ctx.font='bold 16px monospace';
                 ctx.lineWidth=5;
                 ctx.strokeStyle='#090714';
-                ctx.strokeText(f.label,0,r+23);
-                ctx.fillText(f.label,0,r+23);
+                const y = player.y > f.y ? -r-10 : r+23;
+                ctx.strokeText(f.label,0,y);
+                ctx.fillText(f.label,0,y);
             }
             ctx.restore();
         }

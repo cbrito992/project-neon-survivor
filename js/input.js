@@ -5,7 +5,10 @@ let touchStartX = 0;
 let touchStartY = 0;
 
 // Captura de Teclado (PC)
-window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+window.addEventListener('keydown', e => {
+    if (e.target.type === 'range' && e.key.startsWith('Arrow')) return;
+    keys[e.key.toLowerCase()] = true;
+});
 window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
 
 // Captura de Toque e Arraste (Mobile)

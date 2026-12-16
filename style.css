@@ -99,3 +99,34 @@ ol{padding-left:23px;font:14px/1.9 monospace;white-space:pre-wrap;overflow-wrap:
  #donate{margin:10px auto}
  #donate img{max-width:100%;height:auto}
 }
+
+/* Shared in-match sound panel */
+.arena-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#arena #match{margin:0;font:700 clamp(13px,3vw,18px) monospace!important}
+.sound-menu{position:relative;pointer-events:auto;z-index:2;flex:none}
+.sound-menu summary{display:flex;align-items:center;gap:5px;cursor:pointer;border:1px solid var(--line);padding:6px 9px;font:bold 12px Arial;background:#101e2e}
+.sound-menu summary::-webkit-details-marker{display:none}
+.sound-menu[open] summary,.sound-menu summary:hover{border-color:var(--accent);color:var(--accent)}
+.sound-menu .off,.sound-menu.muted .waves{display:none}
+.sound-menu.muted .off{display:block}
+.sound-menu.muted svg{color:#ff7997}
+.mixer{position:absolute;right:0;top:calc(100% + 6px);width:min(256px,92vw);padding:14px;background:#091422;border:1px solid var(--line);border-top:2px solid var(--accent);box-shadow:0 8px 28px #0009}
+#hud .mixer{position:fixed;top:49px;right:18px}
+.mixer label{display:grid;grid-template-columns:55px 1fr 35px;gap:6px;align-items:center;text-align:left;color:white;font:12px monospace}
+.mixer output{text-align:right;color:var(--accent)}
+.mixer input[type=range]{width:100%;height:30px;margin:0;touch-action:pan-y}
+.mixer button{width:100%;margin-top:8px;font-size:13px;padding:8px}
+.mixer button[aria-pressed=true]{background:#49243b;color:#ffadc1;border-color:#ff7997}
+#warningMessage{pointer-events:none;display:flex;align-items:center;gap:12px;padding:8px 16px;background:#200d1ced;border-block:2px solid #ff445e}
+#warningMessage h1{font:700 clamp(12px,2vw,20px) monospace;letter-spacing:.08em;margin:0}
+#warningMessage h1:before{content:'⚠  ';color:#ffb847}
+@media(max-width:900px){
+ .hud-controls{gap:5px}
+ .sound-menu summary{padding:5px}
+ #hud .mixer{position:fixed;top:43px;right:8px;left:auto}
+}
+@media(max-width:440px){
+ .hud-controls button{font-size:10px}
+ .sound-menu summary span{position:absolute;clip-path:inset(100%);width:1px;height:1px}
+}
+#arena:has(.sound-menu[open]){min-height:min(255px,92dvh)}

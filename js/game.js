@@ -1,3 +1,4 @@
+import { setupSound } from './audio-menu.js';
 import { interval, damage, dps, draft } from './balance.js';
 import { setupArena, recordSolo, position, soloTimes } from './arena.js';
 import { CONFIG, SHAPE_RULES, AUDIO, POWER_UPS } from './config.js';
@@ -5,7 +6,7 @@ import { Player } from './player.js';
 import { Enemy } from './enemy.js';
 import { ParticleSystem } from './particles.js';
 import { Projectile } from './projectile.js';
-import { XPGem, Orb } from './xp.js';
+import { XPGem, Orb, drawSaw } from './xp.js';
 import { GridWorld } from './grid-world.js';
 
 // ==========================================
@@ -13,6 +14,7 @@ import { GridWorld } from './grid-world.js';
 // ==========================================
 const i18n = {
     en: {
+        sound: "Sound", music: "Music", effects: "Effects", mute: "Mute",
         guide: "Blue ring marks you. WASD or drag to move. Stay inside the circle. Automatic fire.",
         explain: "Survival time per run · ★ Victory",
         controls: "WASD or drag  /  Auto-fire",
@@ -78,6 +80,7 @@ const i18n = {
         pu_omega_n: "Omega Protocol", pu_omega_d: "+2 Projectiles, +25% Atk Speed"
     },
     pt: {
+        sound: "Som", music: "Música", effects: "Efeitos", mute: "Silenciar",
         guide: "Você é o piloto com aro azul. Mova-se com WASD ou arraste. Fique dentro do círculo. Disparo automático.",
         explain: "Tempo de sobrevivência por partida · ★ Vitória",
         controls: "WASD ou arraste  /  Tiro automático",
@@ -143,6 +146,7 @@ const i18n = {
         pu_omega_n: "Protocolo Ômega", pu_omega_d: "+2 Projéteis, +25% Vel. Ataque"
     },
     es: {
+        sound: "Sonido", music: "Música", effects: "Efectos", mute: "Silenciar",
         guide: "Tu aro es azul. Usa WASD o arrastra. Quédate dentro del círculo. Disparo automático.",
         explain: "Tiempo por partida · ★ Victoria",
         controls: "WASD o arrastra  /  Disparo automático",
@@ -284,6 +288,7 @@ let frameCount = 0;
 let lastFrameTime = 0;
 let gridWorld;
 let nextDirectorSpawn = 0;
+let nextOrbAt = 30;
 let nextBossAt = 240;
 const BOSS_INTERVAL = 240;
 
@@ -301,38 +306,8 @@ document.addEventListener('click', () => {
     }
 }, { once: true });
 
-if(document.getElementById('bgmVolume')) {
-    document.getElementById('bgmVolume').addEventListener('input', (e) => {
-        try {
-            const vol = parseFloat(e.target.value);
-            if (!isNaN(vol)) {
-                if(AUDIO.bgm) AUDIO.bgm.volume = vol;
-                if(AUDIO.bossbgm) AUDIO.bossbgm.volume = vol;
-                if(AUDIO.introneon) AUDIO.introneon.volume = vol;
-            }
-        } catch(e) {}
-    });
-}
-
-if(document.getElementById('sfxVolume')) {
-    document.getElementById('sfxVolume').addEventListener('input', (e) => {
-        try {
-            const vol = parseFloat(e.target.value);
-            if (!isNaN(vol)) {
-                if(AUDIO.hit) AUDIO.hit.volume = vol;
-                if(AUDIO.explosion) AUDIO.explosion.volume = vol;
-                if(AUDIO.powerup) AUDIO.powerup.volume = 0;
-                if(AUDIO.laser) AUDIO.laser.volume = 0;
-                if(AUDIO.death) AUDIO.death.volume = vol;
-                if(AUDIO.colision) AUDIO.colision.volume = vol;
-                if(AUDIO.clickhud) AUDIO.clickhud.volume = vol;
-                if(AUDIO.gamestart) AUDIO.gamestart.volume = vol;
-                if(AUDIO.soundbossatk) AUDIO.soundbossatk.volume = 0;
-                if(AUDIO.bossdefeat) AUDIO.bossdefeat.volume = vol;
-            }
-        } catch(e) {}
-    });
-}
+const closeSound = setupSound(AUDIO);
+document.getElementById('arena').addEventListener('close',closeSound);
 
 let player;
 let enemies = [];
@@ -425,6 +400,7 @@ if(playBtn) {
 }
 
 function returnToMenu() {
+    closeSound();
     gameActive = false;
     isPaused = false;
     bossPhase = false;
@@ -483,7 +459,7 @@ if(pauseBtn) {
 }
 
 window.addEventListener('keydown', (e) => {
-    if (document.querySelector('dialog[open]')) return;
+    if (document.querySelector('dialog[open]') || (e.code === 'Space' && e.target.closest?.('.sound-menu'))) return;
     if (e.code === 'Space') {
         if (gameActive && levelUpMenu && levelUpMenu.style.display !== 'flex' && gameOverMenu && gameOverMenu.style.display !== 'flex') {
             e.preventDefault();
@@ -527,11 +503,13 @@ function startGame(shape) {
     xpGems = [];
     orbs = [];
     floatingTexts = [];
+    particles.particles.length = 0;
     activeEffects = { saw: 0, machinegun: 0 };
     score = 0;
     frameCount = 0;
     lastFrameTime = performance.now();
-    nextDirectorSpawn = 2;
+    nextDirectorSpawn = 0;
+    nextOrbAt = 30;
     nextBossAt = BOSS_INTERVAL;
     gridWorld = new GridWorld(currentLang);
 
@@ -595,8 +573,7 @@ function spawnBoss() {
         boss.color = '#ff0055';
         boss.lastAttackTime = Date.now() - totalPausedTime + (i * 600);
         boss.attackPhase = 0;
-        boss.x += (Math.random() - 0.5) * 500;
-        boss.y += (Math.random() - 0.5) * 500;
+        boss.enter(player.x,player.y);
 
         enemies.push(boss);
     }
@@ -606,12 +583,16 @@ function spawnBoss() {
 
 function runThreatDirector() {
     if (elapsedSeconds < nextDirectorSpawn) return;
+    // Recycle stragglers left behind by a moving pilot so they cannot fill the cap.
+    for (const e of enemies) {
+        if (!e.isBoss && Math.hypot(e.x-player.x,e.y-player.y)>1350) e.enter(player.x,player.y);
+    }
     const minute = Math.floor(elapsedSeconds / 60);
     const cap = bossPhase ? 15 : Math.min(45, 18 + minute * 4);
-    nextDirectorSpawn = elapsedSeconds + (bossPhase ? 4.5 : Math.max(4.5, 8 - minute * 0.45));
+    nextDirectorSpawn = elapsedSeconds + (bossPhase ? 4.5 : Math.max(3.6, 5.5 - minute * 0.35));
     if (enemies.length >= cap) return;
 
-    let budget = bossPhase ? 3 : 6 + Math.floor(elapsedSeconds / 45) * 2;
+    let budget = bossPhase ? 3 : 5 + Math.floor(elapsedSeconds / 45) * 2;
     const roster = minute < 1
         ? [{ type: 'normal', cost: 2 }, { type: 'fast', cost: 1 }]
         : [{ type: 'normal', cost: 2 }, { type: 'fast', cost: 1 }, { type: 'ranged', cost: 3 }, { type: 'tank', cost: 5 }, { type: 'elite', cost: 8 }];
@@ -620,7 +601,8 @@ function runThreatDirector() {
         const available = roster.filter(entry => entry.cost <= budget);
         if (!available.length) break;
         const choice = available[Math.floor(Math.random() * available.length)];
-        enemies.push(new Enemy(player.x, player.y, enemyShape, choice.type));
+        const enemy = new Enemy(player.x, player.y, enemyShape, choice.type);
+        enemies.push(enemy);
         budget -= choice.cost;
     }
 }
@@ -675,6 +657,7 @@ function updateHUD() {
 }
 
 function triggerLevelUp() {
+    closeSound();
     isPaused = true;
     player.level++;
     playSound(AUDIO.clickhud);
@@ -720,6 +703,7 @@ function shootNearestEnemy() {
     let minDistance = Infinity;
 
     for (const enemy of enemies) {
+        if (enemy.hp <= 0 || !enemy.inView(player)) continue;
         const dist = Math.hypot(player.x - enemy.x, player.y - enemy.y);
         if (dist < minDistance) {
             minDistance = dist;
@@ -759,7 +743,7 @@ function update(deltaFrames = 1) {
     }
 
     if (warningTimer > 0) {
-        warningTimer--;
+        warningTimer -= deltaFrames;
         if (warningTimer <= 0 && warningMessage) warningMessage.style.display = 'none';
     }
 
@@ -812,6 +796,8 @@ function update(deltaFrames = 1) {
 
     for (let i = orbs.length - 1; i >= 0; i--) {
         const orb = orbs[i];
+        orb.life -= deltaFrames;
+        if (orb.life <= 0) { orbs.splice(i, 1); continue; }
         if (Math.hypot(player.x - orb.x, player.y - orb.y) < player.size + orb.size) {
             if (orb.type === 'saw') activeEffects.saw = 600;
             if (orb.type === 'machinegun') activeEffects.machinegun = 300;
@@ -925,7 +911,7 @@ function update(deltaFrames = 1) {
 
         let bossAttackCooldown = Math.max(500, 1500 - (bossLevel * 150));
 
-        if (enemy.hp > 0 && enemy.isBoss && now - enemy.lastAttackTime > bossAttackCooldown) {
+        if (enemy.hp > 0 && enemy.isBoss && enemy.inView(player) && now - enemy.lastAttackTime > bossAttackCooldown) {
             let pColor = '#ff0055';
 
             if (enemy.attackPhase === 0) {
@@ -953,7 +939,7 @@ function update(deltaFrames = 1) {
             enemy.lastAttackTime = now;
         }
 
-        if (enemy.hp > 0 && !enemy.isBoss && enemy.type === 'ranged' && now - enemy.lastAttackTime > 2200) {
+        if (enemy.hp > 0 && !enemy.isBoss && enemy.type === 'ranged' && enemy.inView(player) && now - enemy.lastAttackTime > 2200) {
             projectiles.push(new Projectile(enemy.x, enemy.y, player.x, player.y, '#b36cff', 8, true, enemy.shape));
             enemy.lastAttackTime = now + Math.random() * 400;
         }
@@ -970,6 +956,7 @@ function update(deltaFrames = 1) {
         }
 
         if (player.hp <= 0) {
+            closeSound();
             gameActive = false;
             recordSolo(displayNick.textContent,elapsedSeconds);
             if(finalScoreElement) finalScoreElement.innerText = score;
@@ -1007,12 +994,13 @@ function update(deltaFrames = 1) {
 
             if (xpGems.length > 300) xpGems.shift();
 
-            particles.createExplosion(enemy.x, enemy.y, enemy.color, enemy.shape);
+            particles.createExplosion(enemy.x, enemy.y, enemy.color, enemy.isBoss);
             for(let drop=0; drop < (enemy.isBoss ? 30 : 1); drop++) {
                 xpGems.push(new XPGem(enemy.x + (Math.random()*40-20), enemy.y + (Math.random()*40-20)));
             }
 
-            if (Math.random() < 0.006 && !enemy.isBoss) {
+            if (!enemy.isBoss && elapsedSeconds >= nextOrbAt && orbs.length < 2 && Math.random() < .003) {
+                nextOrbAt = elapsedSeconds + 40;
                 const types = ['saw', 'machinegun', 'bomb'];
                 orbs.push(new Orb(enemy.x, enemy.y, types[Math.floor(Math.random() * types.length)]));
             }
@@ -1052,7 +1040,7 @@ function drawMinimap() {
     ctx.beginPath();
 
     const startX = canvas.width - mapSize - padding;
-    const startY = padding;
+    const startY = canvas.height - mapSize - padding;
 
     if (ctx.roundRect) {
         ctx.roundRect(startX, startY, mapSize, mapSize, 12);
@@ -1082,7 +1070,7 @@ function drawMinimap() {
     ctx.restore();
 }
 
-function draw() {
+function draw(deltaFrames = 1) {
     if(!ctx) return;
 
     gridWorld?.drawSky(ctx, player, canvas, bossPhase);
@@ -1108,19 +1096,11 @@ function draw() {
         ctx.save();
         ctx.translate(sawX, sawY);
         ctx.rotate(sawAngle * 3);
-        ctx.strokeStyle = '#00ffcc';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        for(let i=0; i<8; i++) {
-            ctx.lineTo(Math.cos(i*Math.PI/4)*15, Math.sin(i*Math.PI/4)*15);
-            ctx.lineTo(Math.cos(i*Math.PI/4 + 0.2)*22, Math.sin(i*Math.PI/4 + 0.2)*22);
-        }
-        ctx.closePath();
-        ctx.stroke();
+        drawSaw(ctx, 22);
         ctx.restore();
     }
 
-    particles.updateAndDraw(ctx);
+    particles.updateAndDraw(ctx, deltaFrames);
     enemies.forEach(enemy => visible(enemy) && enemy.draw(ctx));
     projectiles.forEach(proj => visible(proj) && proj.draw(ctx));
     player.draw(ctx);
@@ -1166,7 +1146,7 @@ function gameLoop(timestamp = performance.now()) {
     lastFrameTime = timestamp;
     if (!isPaused) {
         update(deltaFrames);
-        draw();
+        draw(deltaFrames);
     }
     if (gameActive) {
         animationFrameId = requestAnimationFrame(gameLoop);

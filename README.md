@@ -27,3 +27,11 @@ O QR Pix do menu Apoiar está em assets/picpay.svg. A chave de e-mail pode ser l
 Entre com o centro da nave no anel para interagir. A cruz verde repara até 45% do escudo máximo e 15% da vida máxima após 1,5 segundo contínuo. Sair reinicia a carga. O losango violeta concede 5 XP. O cristal laranja só é gasto se houver inimigos em um raio de 340 unidades. O triângulo de alerta marca uma zona persistente que drena 1,5 ponto de escudo por segundo. Rode `node grid.test.mjs` para verificar as interações.
 
 Os sprites neon dos pilotos ficam em assets/neon_triangle.png, assets/neon_circle.png e assets/neon_square.png. Menu e partidas usam os mesmos arquivos de 64 × 64 pixels.
+
+## Combate e áudio
+
+As ondas começam na borda da área de jogo. A mira automática só adquire alvos cujo centro está visível. O intervalo inicial é de 5,5 segundos. Os pontos de ajuda no solo ficam a pelo menos 900 unidades da origem, com até duas estações de reparo, quatro relíquias e quatro cristais por mapa. Os bônus de inimigos comuns têm chance de 0,3% após os primeiros 30 segundos, intervalo mínimo de 40 segundos e duração de 60 segundos no chão. O XP comum continua separado desses bônus.
+
+Abra Som no topo da partida para controlar música e efeitos ou silenciar tudo. Feche pelo mesmo botão, clicando fora ou com Esc. Ajustar o volume reativa o som. As preferências ficam salvas no navegador. O painel não pausa a partida.
+
+Execute `node combat.test.mjs` para conferir os recursos gráficos, a entrada dos inimigos, a distribuição de itens e a sincronização de som com controles simulados.

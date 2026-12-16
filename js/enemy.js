@@ -1,15 +1,15 @@
 import { drawNeonShape } from './shapes.js';
-import { COLORS } from './config.js';
+import { CONFIG } from './config.js';
 import { drawSprite, SPRITES } from './assets.js';
 
 export class Enemy {
     constructor(playerX, playerY, shape, type = 'normal') {
         this.shape = shape;
-        this.color = COLORS[shape];
+        this.color = type === 'elite' ? '#ff50da' : '#ff533e';
         this.baseColor = this.color;
         this.type = type;
         this.isBoss = false;
-        this.sprite = SPRITES.enemies[shape];
+        this.sprite = SPRITES.enemies[type === 'elite' ? 'elite' : shape];
 
         // Efeitos de Swarm / Física Temporária
         this.rotation = 0;
@@ -48,10 +48,21 @@ export class Enemy {
 
         this.maxHp = this.hp;
 
-        const angle = Math.random() * Math.PI * 2;
-        const spawnRadius = 800;
-        this.x = playerX + Math.cos(angle) * spawnRadius;
-        this.y = playerY + Math.sin(angle) * spawnRadius;
+        this.enter(playerX, playerY);
+    }
+
+    enter(x, y, angle = Math.random()*Math.PI*2) {
+        // Start just beyond the nearest edge of the actual playfield.
+        const dx = Math.cos(angle), dy = Math.sin(angle);
+        const distance = Math.min(CONFIG.canvasWidth/2/Math.abs(dx), CONFIG.canvasHeight/2/Math.abs(dy));
+        const margin = this.size*.8+5;
+        this.x = x + dx*(distance+margin);
+        this.y = y + dy*(distance+margin);
+    }
+
+    inView(player) {
+        return Math.abs(this.x-player.x) <= CONFIG.canvasWidth/2 &&
+               Math.abs(this.y-player.y) <= CONFIG.canvasHeight/2;
     }
 
     update(playerX, playerY, deltaFrames = 1) {
@@ -91,8 +102,9 @@ export class Enemy {
     draw(ctx) {
         ctx.save();
         ctx.translate(this.x, this.y);
+        const size = this.isBoss ? this.size*1.1 : Math.max(29,this.size*1.32);
         if (!this.isBoss && this.hp < this.maxHp) {
-            const y = -this.size * .65 - 4;
+            const y = -size/2 - 5;
             ctx.fillStyle = '#283849';
             ctx.fillRect(-14,y,28,3);
             ctx.fillStyle = this.baseColor;
@@ -100,15 +112,26 @@ export class Enemy {
         }
         ctx.rotate(this.rotation);
 
-        if (this.type === 'tank' || this.type === 'elite') ctx.lineWidth = 6;
-
         if (this.isBoss) {
-            drawSprite(ctx, SPRITES.effects.bossAura, this.size * 1.55, -this.rotation);
+            ctx.save();
+            ctx.rotate(performance.now()/1900);
+            for (let i=0; i<8; i++) {
+                ctx.rotate(Math.PI/4);
+                ctx.beginPath();
+                ctx.arc(0,0,size*.59,0,.55);
+                ctx.strokeStyle=i%2?'#ffbd46':'#ff345c';
+                ctx.lineWidth=3;
+                ctx.stroke();
+            }
+            ctx.restore();
+        } else if (this.type==='ranged') {
+            ctx.fillStyle='#ff79d5';
+            ctx.fillRect(-size*.53,-8,3,16);
+            ctx.fillRect(size*.53-3,-8,3,16);
         }
-
         const activeSprite = this.isBoss ? SPRITES.bosses[this.shape] : this.sprite;
-        if (!drawSprite(ctx, activeSprite, this.size * (this.isBoss ? 1.15 : 1))) {
-            drawNeonShape(ctx, 0, 0, this.size, this.shape, this.color);
+        if (!drawSprite(ctx, activeSprite, size)) {
+            drawNeonShape(ctx, 0, 0, size, this.shape, this.color);
         }
 
         ctx.restore();

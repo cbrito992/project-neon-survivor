@@ -98,7 +98,9 @@ function render(c,state,id){
         c.restore();
     }
     for(const [x,y,owner] of state.shots){
-        c.fillStyle=owner===id?'#60e7ed':'#ff6387';c.fillRect(x-4,y-4,8,8);
+        c.fillStyle=owner===id?'#60e7ed':'#ff3957';
+        c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill();
+        c.fillStyle='#fff';c.fillRect(x-2,y-2,4,4);
     }
     c.restore();
 }

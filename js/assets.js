@@ -7,27 +7,16 @@ export const SPRITES = {
         square: 'assets/neon_square.png'
     },
     enemies: {
-        triangle: 'assets/triangle_enemy.png',
-        circle: 'assets/circle_enemy.png',
-        square: 'assets/square_enemy.png'
+        triangle: 'assets/foe_triangle.png',
+        circle: 'assets/foe_circle.png',
+        square: 'assets/foe_square.png',
+        elite: 'assets/foe_hexagon.png'
     },
     bosses: {
-        triangle: 'assets/triangle_boss.png',
-        circle: 'assets/circle_boss.png',
-        square: 'assets/square_boss.png',
-        hexagon: 'assets/hexagon_boss.png'
-    },
-    bossShots: {
-        triangle: 'assets/boss_shot_triangle.png',
-        circle: 'assets/boss_shot_circle.png',
-        square: 'assets/boss_shot_square.png',
-        hexagon: 'assets/boss_shot_hexagon.png'
-    },
-    effects: {
-        bossAura: 'assets/boss_aura.png',
-        bossExplosion: 'assets/boss_explosion.png',
-        explosion: 'assets/explosion.png',
-        bossWarning: 'assets/boss_warning.png'
+        triangle: 'assets/titan_triangle.png',
+        circle: 'assets/titan_circle.png',
+        square: 'assets/titan_square.png',
+        hexagon: 'assets/titan_hexagon.png'
     }
 };
 
