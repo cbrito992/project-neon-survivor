@@ -1,139 +1,164 @@
-import { drawNeonShape } from './shapes.js';
-import { CONFIG } from './config.js';
-import { drawSprite, SPRITES } from './assets.js';
+import {drawNeonShape} from './shapes.js';
+import {CONFIG} from './config.js';
+import {drawSprite,SPRITES} from './assets.js';
+import {Projectile} from './projectile.js';
+
+const TAU=Math.PI*2;
+// Durations in 60 Hz simulation frames. The warning locks the direction before impact.
+export const SPECIES={
+    normal:{color:'#ff475e',size:28,hp:30,speed:2.05},
+    fast:{color:'#ffda38',size:18,hp:12,speed:3.15,range:265,warning:34,reload:155},
+    ranged:{color:'#bd77ff',size:29,hp:42,speed:1.35,range:465,warning:49,reload:115},
+    tank:{color:'#55b6ff',size:60,hp:150,speed:.88,range:420,warning:30,reload:200},
+    elite:{color:'#ff51b2',size:50,hp:260,speed:1.42,range:500,warning:55,reload:167}
+};
 
 export class Enemy {
-    constructor(playerX, playerY, shape, type = 'normal') {
-        this.shape = shape;
-        this.color = type === 'elite' ? '#ff50da' : '#ff533e';
-        this.baseColor = this.color;
-        this.type = type;
-        this.isBoss = false;
-        this.sprite = SPRITES.enemies[type === 'elite' ? 'elite' : shape];
-
-        // Efeitos de Swarm / Física Temporária
-        this.rotation = 0;
-        this.rotSpeed = 0;
-        this.specialTimer = 0; // Timer para voltar ao normal
-        this.generation = 1; // Para bolhas
-        this.willSplit = false;
-        this.lastAttackTime = 0;
-
-        if (type === 'fast') {
-            this.size = 15;
-            this.speed = 3.5 + Math.random() * 2;
-            this.hp = 10;
-            this.baseSpeed = this.speed;
-        } else if (type === 'tank') {
-            this.size = 60;
-            this.speed = 0.6 + Math.random() * 0.4;
-            this.hp = 150;
-            this.baseSpeed = this.speed;
-        } else if (type === 'ranged') {
-            this.size = 25;
-            this.speed = 1.15;
-            this.hp = 42;
-            this.baseSpeed = this.speed;
-        } else if (type === 'elite') {
-            this.size = 46;
-            this.speed = 1.35;
-            this.hp = 260;
-            this.baseSpeed = this.speed;
-        } else {
-            this.size = 28;
-            this.speed = 1.5 + Math.random() * 1.5;
-            this.hp = 30;
-            this.baseSpeed = this.speed;
-        }
-
-        this.maxHp = this.hp;
-
-        this.enter(playerX, playerY);
+    constructor(x,y,shape,type='normal') {
+        this.shape=shape;
+        this.type=type;
+        this.spec=SPECIES[type];
+        const {size,hp,speed,color}=this.spec;
+        this.size=size;
+        this.hp=this.maxHp=hp;
+        this.speed=speed;
+        this.color=color;
+        this.sprite=SPRITES.enemies[type];
+        this.isBoss=false;
+        this.rotation=0;
+        this.lastAttackTime=0;
+        this.side=Math.random()<.5?-1:1;
+        this.enter(x,y);
     }
 
-    enter(x, y, angle = Math.random()*Math.PI*2) {
-        // Start just beyond the nearest edge of the actual playfield.
-        const dx = Math.cos(angle), dy = Math.sin(angle);
-        const distance = Math.min(CONFIG.canvasWidth/2/Math.abs(dx), CONFIG.canvasHeight/2/Math.abs(dy));
-        const margin = this.size*.8+5;
-        this.x = x + dx*(distance+margin);
-        this.y = y + dy*(distance+margin);
+    enter(x,y,angle=Math.random()*TAU) {
+        const dx=Math.cos(angle),dy=Math.sin(angle);
+        const distance=Math.min(CONFIG.canvasWidth/2/Math.abs(dx),CONFIG.canvasHeight/2/Math.abs(dy));
+        const margin=this.size*.8+5;
+        this.x=x+dx*(distance+margin);
+        this.y=y+dy*(distance+margin);
+        this.warning=this.dash=this.guard=0;
+        this.cooldown=30+Math.random()*35;
     }
 
     inView(player) {
-        return Math.abs(this.x-player.x) <= CONFIG.canvasWidth/2 &&
-               Math.abs(this.y-player.y) <= CONFIG.canvasHeight/2;
+        return Math.abs(this.x-player.x)<=CONFIG.canvasWidth/2 &&
+               Math.abs(this.y-player.y)<=CONFIG.canvasHeight/2;
     }
 
-    update(playerX, playerY, deltaFrames = 1) {
-        const dx = playerX - this.x;
-        const dy = playerY - this.y;
-        const distance = Math.hypot(dx, dy);
+    fire(shots) {
+        const count=this.type==='elite'?8:1;
+        for(let i=0;i<count;i++){
+            const a=this.aim+i*TAU/count;
+            const shot=new Projectile(this.x,this.y,this.x+Math.cos(a),this.y+Math.sin(a),
+                this.color,count===1?9:7,true,count===1?'triangle':'hexagon');
+            const speed=count===1?8:4;
+            shot.vx=speed*Math.cos(a);
+            shot.vy=speed*Math.sin(a);
+            shots.push(shot);
+        }
+    }
 
-        if (distance > 0) {
-            let direction = 1;
-            if (this.type === 'ranged') {
-                if (distance < 220) direction = -0.65;
-                else if (distance < 330) direction = 0;
+    update(px,py,dt=1,shots=[]) {
+        const dx=px-this.x,dy=py-this.y;
+        const dist=Math.hypot(dx,dy);
+        if(this.hp<=0) return dist;
+        const aim=Math.atan2(dy,dx);
+        const visible=Math.abs(dx)<=CONFIG.canvasWidth/2 && Math.abs(dy)<=CONFIG.canvasHeight/2;
+        this.cooldown-=dt;
+        this.guard=Math.max(0,this.guard-dt);
+        if(!visible) this.warning=0;
+        if(!this.isBoss && visible && this.spec.warning && this.cooldown<=0 &&
+            dist<=this.spec.range && !this.warning && !this.dash) {
+            this.warning=this.spec.warning;
+            this.aim=aim;
+        }
+        if(this.warning>0) {
+            this.rotation=this.aim+Math.PI/2;
+            this.warning=Math.max(0,this.warning-dt);
+            if(!this.warning) {
+                this.cooldown=this.spec.reload;
+                if(this.type==='fast') this.dash=26;
+                else if(this.type==='tank') this.guard=105;
+                else this.fire(shots);
             }
-            this.x += (dx / distance) * this.speed * direction * deltaFrames;
-            this.y += (dy / distance) * this.speed * direction * deltaFrames;
-            if (this.rotSpeed <= 0) this.rotation = Math.atan2(dy, dx) + Math.PI / 2;
+            return dist;
         }
-
-        // Rotação dinâmica
-        if (this.rotSpeed > 0) {
-            this.rotation += this.rotSpeed * deltaFrames;
+        let heading=aim,step=this.speed*dt;
+        if(this.dash>0) {
+            heading=this.aim;
+            step=11*Math.min(this.dash,dt);
+            this.dash=Math.max(0,this.dash-dt);
+        } else if(!this.isBoss && visible) {
+            if(this.type==='normal') heading+=this.side*.67*Math.min(1,dist/170);
+            if(this.type==='ranged') {
+                if(dist<200) step*=-.7;
+                else if(dist<330) heading+=this.side*Math.PI/2;
+            }
+            if(this.guard) step*=.45;
         }
+        this.x+=Math.cos(heading)*step;
+        this.y+=Math.sin(heading)*step;
+        this.rotation=(this.type==='ranged'?aim:heading)+Math.PI/2;
+        return Math.hypot(px-this.x,py-this.y);
+    }
 
-        // Lógica de tempo para os efeitos físicos voltarem ao normal
-        if (this.specialTimer > 0) {
-            this.specialTimer -= deltaFrames;
-            if (this.specialTimer <= 0) {
-                this.color = this.baseColor;
-                this.speed = this.baseSpeed;
-                this.rotSpeed = 0;
+    drawWarning(ctx) {
+        if(!this.warning) return;
+        ctx.save();
+        ctx.translate(this.x,this.y);
+        ctx.rotate(this.aim);
+        ctx.strokeStyle=this.color;
+        ctx.globalAlpha=1-.5*this.warning/this.spec.warning;
+        ctx.lineWidth=2;
+        ctx.setLineDash([8,6]);
+        ctx.beginPath();
+        if(this.type==='tank') ctx.arc(0,0,47,0,TAU);
+        else {
+            const count=this.type==='elite'?8:1;
+            const range=this.type==='fast'?286:900;
+            for(let i=0;i<count;i++) {
+                ctx.moveTo(18,0);
+                ctx.lineTo(range,0);
+                ctx.rotate(TAU/count);
             }
         }
-
-        return distance;
+        ctx.stroke();
+        ctx.restore();
     }
 
     draw(ctx) {
         ctx.save();
-        ctx.translate(this.x, this.y);
-        const size = this.isBoss ? this.size*1.1 : Math.max(29,this.size*1.32);
-        if (!this.isBoss && this.hp < this.maxHp) {
-            const y = -size/2 - 5;
-            ctx.fillStyle = '#283849';
+        ctx.translate(this.x,this.y);
+        const size=this.isBoss?this.size*1.1:Math.max(34,this.size*1.42);
+        if(!this.isBoss && this.hp<this.maxHp) {
+            const y=-size/2-5;
+            ctx.fillStyle='#263044';
             ctx.fillRect(-14,y,28,3);
-            ctx.fillStyle = this.baseColor;
-            ctx.fillRect(-14,y,28 * Math.max(0,this.hp/this.maxHp),3);
+            ctx.fillStyle=this.color;
+            ctx.fillRect(-14,y,28*Math.max(0,this.hp/this.maxHp),3);
         }
         ctx.rotate(this.rotation);
-
-        if (this.isBoss) {
+        if(this.isBoss || this.guard) {
             ctx.save();
             ctx.rotate(performance.now()/1900);
-            for (let i=0; i<8; i++) {
-                ctx.rotate(Math.PI/4);
+            for(let i=0;i<8;i++) {
+                ctx.rotate(TAU/8);
                 ctx.beginPath();
-                ctx.arc(0,0,size*.59,0,.55);
-                ctx.strokeStyle=i%2?'#ffbd46':'#ff345c';
+                ctx.arc(0,0,size*.56,0,.62);
+                ctx.strokeStyle=this.guard?this.color:(i%2?'#ffbd46':'#ff345c');
                 ctx.lineWidth=3;
                 ctx.stroke();
             }
             ctx.restore();
-        } else if (this.type==='ranged') {
-            ctx.fillStyle='#ff79d5';
-            ctx.fillRect(-size*.53,-8,3,16);
-            ctx.fillRect(size*.53-3,-8,3,16);
         }
-        const activeSprite = this.isBoss ? SPRITES.bosses[this.shape] : this.sprite;
-        if (!drawSprite(ctx, activeSprite, size)) {
-            drawNeonShape(ctx, 0, 0, size, this.shape, this.color);
+        if(this.dash) {
+            ctx.fillStyle='#ffe44588';
+            ctx.fillRect(-3,10,6,38);
         }
-
+        if(!drawSprite(ctx,this.isBoss?SPRITES.bosses[this.shape]:this.sprite,size)) {
+            drawNeonShape(ctx,0,0,size,this.shape,this.color);
+        }
         ctx.restore();
     }
 }

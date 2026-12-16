@@ -1,3 +1,5 @@
+import {scan,radar} from './scanner.js';
+import {SPRITES} from './assets.js';
 import { setupSound } from './audio-menu.js';
 import { interval, damage, dps, draft } from './balance.js';
 import { setupArena, recordSolo, position, soloTimes } from './arena.js';
@@ -496,6 +498,7 @@ function startGame(shape) {
 
     previousRuns = soloTimes();
     player = new Player(shape);
+    document.getElementById('pilotPortrait').src=SPRITES.players[shape];
     enemyShape = SHAPE_RULES[shape];
 
     enemies = [];
@@ -562,6 +565,7 @@ function spawnBoss() {
     triggerShake();
 
     const currBossShape = bossShapeList[(bossLevel - 1) % bossShapeList.length];
+    document.getElementById('bossPortrait').src=SPRITES.bosses[currBossShape];
 
     for (let i = 0; i < 1; i++) {
         let boss = new Enemy(player.x, player.y, currBossShape, 'tank');
@@ -593,10 +597,11 @@ function runThreatDirector() {
     if (enemies.length >= cap) return;
 
     let budget = bossPhase ? 3 : 5 + Math.floor(elapsedSeconds / 45) * 2;
-    const roster = minute < 1
+    const roster = elapsedSeconds < 20
         ? [{ type: 'normal', cost: 2 }, { type: 'fast', cost: 1 }]
         : [{ type: 'normal', cost: 2 }, { type: 'fast', cost: 1 }, { type: 'ranged', cost: 3 }, { type: 'tank', cost: 5 }, { type: 'elite', cost: 8 }];
 
+    if(elapsedSeconds<45) roster.splice(3);
     while (budget > 0 && enemies.length < cap) {
         const available = roster.filter(entry => entry.cost <= budget);
         if (!available.length) break;
@@ -619,6 +624,7 @@ function formatTime(seconds) {
 }
 
 function updateHUD() {
+    scan(enemies,gridWorld,player,activeEffects,currentLang);
     if(scoreElement) scoreElement.innerText = score;
     if(timerElement) {
         const rank = position(previousRuns,Math.floor(elapsedSeconds));
@@ -635,10 +641,11 @@ function updateHUD() {
     const hpPercent = (player.hp / player.hpMax) * 100;
     if(hpBar) hpBar.style.width = `${Math.max(0, Math.min(hpPercent, 100))}%`;
 
-    if(statDmg) statDmg.innerText = `DMG: ${Math.round(player.stats.damageMult * 100)}%`;
-    if(statSpd) statSpd.innerText = `ATK SPD: ${Math.round(80000 / interval(player.stats))}%`;
-    if(statCrit) statCrit.innerText = `CRIT: ${Math.round(player.stats.critChance * 100)}%`;
-    if(statArm) statArm.innerText = `ARMOR: ${player.stats.armor}`;
+    const statNames={pt:['DANO','CADÊNCIA','CRÍT','DEF'],en:['DMG','RATE','CRIT','ARMOR'],es:['DAÑO','CADENCIA','CRÍT','DEF']}[currentLang];
+    if(statDmg) statDmg.innerText = `${statNames[0]}: ${Math.round(player.stats.damageMult * 100)}%`;
+    if(statSpd) statSpd.innerText = `${statNames[1]}: ${Math.round(80000 / interval(player.stats))}%`;
+    if(statCrit) statCrit.innerText = `${statNames[2]}: ${Math.round(player.stats.critChance * 100)}%`;
+    if(statArm) statArm.innerText = `${statNames[3]}: ${player.stats.armor}`;
 
     if (bossPhase) {
         let totalBossHp = 0;
@@ -734,10 +741,11 @@ function update(deltaFrames = 1) {
 
     let elapsedMs = Date.now() - gameStartTime - totalPausedTime;
     elapsedSeconds = elapsedMs / 1000;
-    if (frameCount % 6 === 0) updateHUD();
+
 
     if (elapsedSeconds >= nextBossAt - 10 && !hasWarnedBoss && !bossPhase) {
         if(warningMessage) warningMessage.style.display = 'block';
+        document.getElementById('warningPortrait').src=SPRITES.bosses[bossShapeList[(bossLevel-1)%bossShapeList.length]];
         warningTimer = 180;
         hasWarnedBoss = true;
     }
@@ -758,6 +766,8 @@ function update(deltaFrames = 1) {
     }
 
     const gridResult = gridWorld?.update(player, enemies, deltaFrames);
+
+    if (frameCount % 5 === 0) updateHUD();
     if (gridResult.message) {
         floatingTexts.push({ x: player.x, y: player.y - 45, text: gridResult.message,
             life: 1.4, color: gridResult.color, centered: true });
@@ -820,7 +830,6 @@ function update(deltaFrames = 1) {
         });
     }
 
-    let newEnemies = [];
     if (frameCount % 4 === 0) {
         for (let i = 0; i < enemies.length; i++) {
             for (let j = i + 1; j < enemies.length; j++) {
@@ -835,26 +844,6 @@ function update(deltaFrames = 1) {
                 const dist = Math.sqrt(dx*dx + dy*dy);
 
                 if (dist < minDist && dist > 0) {
-                    if (e1.shape === 'triangle' && e2.shape === 'triangle') {
-                        e1.specialTimer = 120; e2.specialTimer = 120;
-                        e1.rotSpeed = 0.6; e1.speed = 6; e1.color = '#fff';
-                        e2.rotSpeed = 0.6; e2.speed = 6; e2.color = '#fff';
-                    }
-                    else if (e1.shape === 'circle' && e2.shape === 'circle') {
-                        let gen1 = e1.generation || 1;
-                        let gen2 = e2.generation || 1;
-                        if (gen1 === 1 && gen2 === 1 && !e1.willSplit && !e2.willSplit) {
-                            e1.willSplit = true;
-                            e2.willSplit = true;
-                            e1.hp = 0;
-                            e2.hp = 0;
-                        }
-                    }
-                    else if (e1.shape === 'square' && e2.shape === 'square') {
-                        e1.specialTimer = 60; e2.specialTimer = 60;
-                        e1.speed = 5; e2.speed = 5;
-                    }
-
                     let overlap = (minDist - dist) / 2;
                     let pushX = (dx / dist) * overlap * 0.8;
                     let pushY = (dy / dist) * overlap * 0.8;
@@ -881,7 +870,7 @@ function update(deltaFrames = 1) {
             for (let j = enemies.length - 1; j >= 0; j--) {
                 const enemy = enemies[j];
                 if (Math.hypot(proj.x - enemy.x, proj.y - enemy.y) < proj.size + enemy.size / 2) {
-                    let damageDealt = proj.damage;
+                    let damageDealt = proj.damage * (enemy.guard ? .35 : 1);
                     let enemyMaxHp = enemy.maxHp;
 
                     if (player.shape === 'triangle' && (enemy.hp / enemyMaxHp) < 0.20) damageDealt *= 2;
@@ -907,7 +896,7 @@ function update(deltaFrames = 1) {
 
     for (let i = enemies.length - 1; i >= 0; i--) {
         const enemy = enemies[i];
-        const distance = enemy.update(player.x, player.y, deltaFrames);
+        const distance = enemy.update(player.x, player.y, deltaFrames, projectiles);
 
         let bossAttackCooldown = Math.max(500, 1500 - (bossLevel * 150));
 
@@ -939,17 +928,12 @@ function update(deltaFrames = 1) {
             enemy.lastAttackTime = now;
         }
 
-        if (enemy.hp > 0 && !enemy.isBoss && enemy.type === 'ranged' && enemy.inView(player) && now - enemy.lastAttackTime > 2200) {
-            projectiles.push(new Projectile(enemy.x, enemy.y, player.x, player.y, '#b36cff', 8, true, enemy.shape));
-            enemy.lastAttackTime = now + Math.random() * 400;
-        }
-
         if (enemy.hp > 0 && distance < player.shieldRadius && player.shield > 0) {
-            if (player.takeDamage(enemy.isBoss ? 14 : 5)) playSound(AUDIO.colision);
+            if (player.takeDamage(enemy.isBoss ? 14 : enemy.dash ? 10 : 5)) playSound(AUDIO.colision);
             if (!enemy.isBoss) enemy.hp -= 0.5 * deltaFrames;
         }
         else if (enemy.hp > 0 && distance < player.size / 2 + enemy.size / 2) {
-            if (player.takeDamage(enemy.isBoss ? 14 : 5)) {
+            if (player.takeDamage(enemy.isBoss ? 14 : enemy.dash ? 10 : 5)) {
                 triggerShake();
                 playSound(AUDIO.colision);
             }
@@ -973,20 +957,6 @@ function update(deltaFrames = 1) {
         }
 
         if (enemy.hp <= 0) {
-            if (enemy.willSplit) {
-                for(let k=0; k<2; k++) {
-                    let subEnemy = new Enemy(enemy.x + (Math.random()-0.5)*40, enemy.y + (Math.random()-0.5)*40, 'circle', 'fast');
-                    subEnemy.size = enemy.size * 0.6;
-                    subEnemy.generation = 2;
-                    subEnemy.hp = subEnemy.maxHp = enemy.maxHp * 0.5;
-                    subEnemy.x = enemy.x + (k ? 14 : -14);
-                    subEnemy.y = enemy.y;
-                    newEnemies.push(subEnemy);
-                }
-                enemies.splice(i, 1);
-                continue;
-            }
-
             if (enemy.isBoss) {
                 playSound(AUDIO.bossdefeat);
                 score += 50;
@@ -1024,50 +994,7 @@ function update(deltaFrames = 1) {
         player.evolveColor();
     }
 
-    if (newEnemies.length > 0) enemies.push(...newEnemies);
-}
 
-function drawMinimap() {
-    const mapSize = 150;
-    const padding = 20;
-
-    ctx.save();
-    ctx.resetTransform();
-
-    ctx.fillStyle = 'rgba(5, 5, 15, 0.6)';
-    ctx.strokeStyle = 'rgba(0, 255, 255, 0.3)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-
-    const startX = canvas.width - mapSize - padding;
-    const startY = canvas.height - mapSize - padding;
-
-    if (ctx.roundRect) {
-        ctx.roundRect(startX, startY, mapSize, mapSize, 12);
-    } else {
-        ctx.rect(startX, startY, mapSize, mapSize);
-    }
-    ctx.fill();
-    ctx.stroke();
-
-    const centerX = startX + mapSize / 2;
-    const centerY = startY + mapSize / 2;
-    const radarScale = 0.04;
-
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(centerX - 2, centerY - 2, 4, 4);
-
-    enemies.forEach(e => {
-        let dx = (e.x - player.x) * radarScale;
-        let dy = (e.y - player.y) * radarScale;
-        if (Math.abs(dx) < mapSize/2 - 5 && Math.abs(dy) < mapSize/2 - 5) {
-            ctx.fillStyle = e.isBoss ? '#ff0055' : e.color;
-            let size = e.isBoss ? 6 : 3;
-            ctx.fillRect(centerX + dx - size/2, centerY + dy - size/2, size, size);
-        }
-    });
-
-    ctx.restore();
 }
 
 function draw(deltaFrames = 1) {
@@ -1100,6 +1027,7 @@ function draw(deltaFrames = 1) {
         ctx.restore();
     }
 
+    for(const enemy of enemies) if(enemy.warning) enemy.drawWarning(ctx);
     particles.updateAndDraw(ctx, deltaFrames);
     enemies.forEach(enemy => visible(enemy) && enemy.draw(ctx));
     projectiles.forEach(proj => visible(proj) && proj.draw(ctx));
@@ -1117,14 +1045,14 @@ function draw(deltaFrames = 1) {
 
     ctx.restore();
 
-    if (gameActive && !isPaused) drawMinimap();
+    if (gameActive) radar(ctx,canvas,player,gridWorld,enemies);
 }
 
 function drawGrid(camX, camY) {
-    ctx.strokeStyle = bossPhase ? 'rgba(255, 0, 85, 0.15)' : 'rgba(0, 255, 255, 0.1)';
+    ctx.strokeStyle = bossPhase ? 'rgba(255,65,81,.085)' : 'rgba(112,142,206,.059)';
     ctx.lineWidth = 1;
 
-    const gridSize = 100;
+    const gridSize = 128;
     const offsetX = camX % gridSize;
     const offsetY = camY % gridSize;
 

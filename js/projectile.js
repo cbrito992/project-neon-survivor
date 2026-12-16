@@ -42,7 +42,7 @@ export class Projectile {
         if(this.isEnemy) {
             // A bright circular core with a serrated rim keyed to the attacker.
             const sides={triangle:3,square:4,circle:8,hexagon:6}[this.shape] || 6;
-            ctx.fillStyle='#ff254f';
+            ctx.fillStyle=this.color;
             ctx.beginPath();
             for(let i=0;i<sides*2;i++){
                 const angle=i*Math.PI/sides;

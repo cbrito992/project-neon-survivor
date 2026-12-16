@@ -35,3 +35,17 @@ As ondas começam na borda da área de jogo. A mira automática só adquire alvo
 Abra Som no topo da partida para controlar música e efeitos ou silenciar tudo. Feche pelo mesmo botão, clicando fora ou com Esc. Ajustar o volume reativa o som. As preferências ficam salvas no navegador. O painel não pausa a partida.
 
 Execute `node combat.test.mjs` para conferir os recursos gráficos, a entrada dos inimigos, a distribuição de itens e a sincronização de som com controles simulados.
+
+## Eclipse · leitura de combate
+
+Os cinco tipos de inimigos do solo substituem as reações antigas de colisão por forma. Cada especial tem um aviso visual. A direção de ataque fica travada durante o aviso, permitindo esquiva. A HUD exibe a ameaça com ataque mais iminente, o objeto próximo e os segundos restantes dos bônus ativos. O radar usa as mesmas imagens da partida. O retângulo interno indica a área visível.
+
+| Inimigo | Sinal | Como reagir |
+|---|---|---|
+| Garra | Pinças vermelhas | Sai da linha reta para flanquear. Evite ficar entre dois. |
+| Ferrão | Ponta amarela | Saia da linha tracejada antes da investida. |
+| Oráculo | Duas hastes violetas | Mude de direção depois que a mira travar. |
+| Couraça | Placas azuis | O escudo reduz em 65% o dano de projéteis por 1,75 s. O cristal ignora essa proteção. |
+| Serafim | Asas rosas | Passe entre os oito raios antes do disparo. |
+
+Doca, relíquia, magma e vórtice mantêm as funções de reparo, experiência, explosão e drenagem. Confira a área de efeito ao se aproximar. A arena online compartilha a paisagem do eclipse e mantém as regras de PvP. Execute `node eclipse.test.mjs` para validar habilidades, prioridades de alerta e integração dos indicadores.

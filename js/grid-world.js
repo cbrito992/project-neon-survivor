@@ -1,4 +1,5 @@
-const COLORS = { shrine:'#64ffad', relic:'#c19aff', crystal:'#ffb347', corruption:'#ff467c' };
+import {SPRITES, loadImage, drawSprite} from './assets.js';
+export const COLORS = { shrine:'#64ffad', relic:'#c19aff', crystal:'#ffb347', corruption:'#ff467c' };
 const LABELS = {
     pt: { shrine:'Fique para reparar', full:'Vida e escudo cheios', done:'Reparo concluído',
         relic:'+5 XP', crystal:'Explosão', empty:'Sem alvos', hit:'Alvos atingidos', corruption:'Drena escudo' },
@@ -46,6 +47,7 @@ export class GridWorld {
     constructor(lang='pt') {
         this.labels = LABELS[lang] || LABELS.en;
         this.features = [];
+        this.time = 0;
         this.stars = Array.from({length:90},()=>({
             x:Math.random()*1280, y:Math.random()*720,
             size:Math.random()<.12?2:1, depth:.15+Math.random()*.25
@@ -68,6 +70,7 @@ export class GridWorld {
     }
 
     update(player,enemies,dt=1) {
+        this.time += dt;
         const result={xp:0,message:null};
         const labels=this.labels;
         for(const f of this.features) {
@@ -76,6 +79,7 @@ export class GridWorld {
             const dx=player.x-f.x, dy=player.y-f.y;
             const d2=dx*dx+dy*dy;
             const inside=d2<=radius(f)**2;
+            f.inside=inside;
             f.near=d2<=(radius(f)+145)**2;
             f.label=labels[f.type];
             if(f.type==='corruption') {
@@ -122,7 +126,16 @@ export class GridWorld {
         ctx.save();
         ctx.fillStyle=boss?'#160812':'#090714';
         ctx.fillRect(0,0,canvas.width,canvas.height);
-        ctx.fillStyle=boss?'#d57686':'#c9b7ff';
+        const sky=loadImage(SPRITES.sky);
+        if(sky?.ready) {
+            const offsetX=44*Math.sin(player.x/1250), offsetY=24*Math.sin(player.y/950);
+            ctx.drawImage(sky.image,-48-offsetX,-27-offsetY,canvas.width+96,canvas.height+54);
+            if(boss) {
+                ctx.fillStyle='#b009292e';
+                ctx.fillRect(0,0,canvas.width,canvas.height);
+            }
+        }
+        ctx.fillStyle=boss?'#ff8d8d':'#c9deff';
         for(const s of this.stars) {
             const x=((s.x-player.x*s.depth)%canvas.width+canvas.width)%canvas.width;
             const y=((s.y-player.y*s.depth)%canvas.height+canvas.height)%canvas.height;
@@ -149,30 +162,32 @@ export class GridWorld {
                 ctx.restore();
                 continue;
             }
-            ctx.fillStyle=color+'16';
-            ctx.lineWidth=2;
-            if(f.type==='corruption') ctx.setLineDash([12,7]);
-            ring(ctx,r);
-            ctx.fill();
-            ctx.setLineDash([]);
-            if(f.charge) {
-                ctx.strokeStyle='#fff';
-                ctx.lineWidth=5;
-                ring(ctx,r-5,f.charge/CHARGE);
-                ctx.strokeStyle=color;
-            }
-            ctx.fillStyle=color;
+            const danger=f.type==='corruption';
+            const beat=Math.sin(this.time/29+f.x);
             ctx.save();
-            icon(ctx,f.type);
+            if(danger) ctx.rotate(-this.time*.006);
+            else if(f.type!=='shrine') ctx.translate(0,beat*3);
+            ctx.fillStyle=color;
+            if(!drawSprite(ctx,SPRITES.sites[f.type],danger ? 268 : 90+beat*3)) icon(ctx,f.type);
             ctx.restore();
-            if(f.near) {
-                ctx.textAlign='center';
-                ctx.font='bold 16px monospace';
+
+            // Keep a precise boundary for hazards. Friendly sites only light up on approach.
+            if(danger || f.near) {
+                ctx.lineWidth=f.inside?3:1.5;
+                ctx.strokeStyle=color+(f.inside?'ff':'99');
+                ctx.setLineDash(danger?[16,6]:[5,8]);
+                ring(ctx,r);
+                ctx.setLineDash([]);
+            }
+            if(f.charge) {
+                ctx.strokeStyle='#baffdf';
                 ctx.lineWidth=5;
-                ctx.strokeStyle='#090714';
-                const y = player.y > f.y ? -r-10 : r+23;
-                ctx.strokeText(f.label,0,y);
-                ctx.fillText(f.label,0,y);
+                ring(ctx,r-4,f.charge/CHARGE);
+            }
+            if(f.type==='crystal' && f.near && f.label!==this.labels.empty) {
+                ctx.strokeStyle='#ffb34766';
+                ctx.setLineDash([8,12]);
+                ring(ctx,BLAST);
             }
             ctx.restore();
         }

@@ -6,11 +6,14 @@ export const SPRITES = {
         circle: 'assets/neon_circle.png',
         square: 'assets/neon_square.png'
     },
+    sky:'assets/eclipse.png',
     enemies: {
-        triangle: 'assets/foe_triangle.png',
-        circle: 'assets/foe_circle.png',
-        square: 'assets/foe_square.png',
-        elite: 'assets/foe_hexagon.png'
+        normal:'assets/abyss_normal.png', fast:'assets/abyss_fast.png',
+        tank:'assets/abyss_tank.png', ranged:'assets/abyss_ranged.png', elite:'assets/abyss_elite.png'
+    },
+    sites: {
+        shrine:'assets/abyss_shrine.png', relic:'assets/abyss_relic.png',
+        crystal:'assets/abyss_crystal.png', corruption:'assets/abyss_corruption.png'
     },
     bosses: {
         triangle: 'assets/titan_triangle.png',

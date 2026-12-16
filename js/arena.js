@@ -1,6 +1,6 @@
 import {keys,joystick} from './input.js';
 import {drawNeonShape} from './shapes.js';
-import {drawSprite,SPRITES} from './assets.js';
+import {drawSprite,SPRITES,loadImage} from './assets.js';
 
 const byId = id=>document.getElementById(id);
 const time = s=> Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
@@ -82,10 +82,14 @@ export function setupArena(shape,language){
 function render(c,state,id){
     c.save();
     c.translate(360,360);
-    c.fillStyle='#300f22';c.fillRect(-360,-360,720,720);
+    c.fillStyle='#070619';c.fillRect(-360,-360,720,720);
+    const sky=loadImage(SPRITES.sky);
+    if(sky?.ready) c.drawImage(sky.image,-360,-360,1280,720);
+    c.fillStyle='#6a082574';
+    c.beginPath();c.rect(-360,-360,720,720);c.arc(0,0,state.radius,0,Math.PI*2);c.fill('evenodd');
     c.beginPath();c.arc(0,0,state.radius,0,Math.PI*2);
-    c.fillStyle='#071520';c.fill();c.strokeStyle='#ff6387';c.lineWidth=3;c.stroke();
-    c.fillStyle='#284050';
+    c.strokeStyle='#ff6387';c.lineWidth=3;c.stroke();
+    c.fillStyle='#738ae444';
     for(let x=-320;x<=320;x+=40)for(let y=-320;y<=320;y+=40)c.fillRect(x,y,2,2);
     for(const p of state.players){
         c.save();c.translate(p.x,p.y);

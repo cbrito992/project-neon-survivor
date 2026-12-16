@@ -107,7 +107,7 @@
     <div id="factionTooltip" class="tooltip glass-panel" style="display: none;"></div>
 
     <div id="warningMessage" style="display: none;">
-        <h1 class="flash-text" data-i18n="boss_warning">WARNING: MASSIVE ANOMALY DETECTED</h1>
+        <img id="warningPortrait" alt=""><h1 class="flash-text" data-i18n="boss_warning">WARNING: MASSIVE ANOMALY DETECTED</h1>
     </div>
 
     <div id="levelUpMenu" class="glass-panel center-panel" style="display: none;">
@@ -117,11 +117,20 @@
     </div>
 
     <div id="bossHpContainer" style="display: none;">
-        <div class="neon-text-pink boss-hp-label" data-i18n="boss_hp">ANOMALY INTEGRITY</div>
+        <img id="bossPortrait" alt=""><div class="neon-text-pink boss-hp-label" data-i18n="boss_hp">ANOMALY INTEGRITY</div>
         <div class="sleek-boss-bar"><div id="bossHpBar" class="sleek-boss-fill"></div></div>
     </div>
 
     <div id="hud" class="glass-hud" style="display: none;">
+        <aside id="scanner">
+            <div id="buffs" hidden></div>
+            <div class="signal" id="site" hidden>
+                <img id="siteIcon" alt=""><div><b id="siteName"></b><span id="siteState"></span></div>
+            </div>
+            <div class="signal" id="threat" hidden>
+                <img id="threatIcon" alt=""><div><b id="threatName"></b><span id="threatState"></span></div>
+            </div>
+        </aside>
         <div class="hud-top-row">
             <div class="hud-stats glass-subpanel">
                 <span class="neon-text-pink">LVL: <span id="playerLevel" class="text-white">1</span></span>
@@ -145,13 +154,13 @@
                     </div>
                 </details>
                 <button id="pauseBtn" class="neon-btn small-btn pill-btn">[SPACE] PAUSE</button>
-                <button id="quitBtn" class="neon-btn small-btn pill-btn" style="border-color: #f05;">[ESC] QUIT</button>
+                <button id="quitBtn" data-i18n="quit_btn" class="neon-btn small-btn pill-btn" style="border-color: #f05;">[ESC] QUIT</button>
             </div>
         </div>
 
         <div class="hud-bottom-row">
             <div class="hud-main-info glass-subpanel">
-                <span class="neon-text-blue" id="displayNick">Pilot</span>
+                <img id="pilotPortrait" alt=""><span class="neon-text-blue" id="displayNick">Pilot</span>
                 <span class="neon-text-pink" style="margin-left:15px;" data-i18n="hud_time">TIME:</span> <span id="gameTimer" class="text-white">00:00</span>
                 <span class="neon-text-pink" style="margin-left:15px;" data-i18n="hud_score">SCORE:</span> <span id="score" class="text-white">0</span>
             </div>
