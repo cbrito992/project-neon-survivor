@@ -53,11 +53,11 @@ export class Enemy {
     }
 
     fire(shots) {
-        const count=this.type==='elite'?8:1;
+        const count=this.mass?Math.min(16,8+2*this.generation):this.type==='elite'?8:1;
         for(let i=0;i<count;i++){
             const a=this.aim+i*TAU/count;
             const shot=new Projectile(this.x,this.y,this.x+Math.cos(a),this.y+Math.sin(a),
-                this.color,count===1?9:7,true,count===1?'triangle':'hexagon');
+                this.color,this.mass?9+this.generation:count===1?9:7,true,count===1?'triangle':'hexagon');
             const speed=count===1?8:4;
             shot.vx=speed*Math.cos(a);
             shot.vy=speed*Math.sin(a);
@@ -137,7 +137,7 @@ export class Enemy {
         ctx.beginPath();
         if(this.type==='tank') ctx.arc(0,0,47,0,TAU);
         else {
-            const count=this.type==='elite'?8:1;
+            const count=this.mass?Math.min(16,8+2*this.generation):this.type==='elite'?8:1;
             const range=this.type==='fast'?286:900;
             for(let i=0;i<count;i++) {
                 ctx.moveTo(18,0);
@@ -152,7 +152,7 @@ export class Enemy {
     draw(ctx) {
         ctx.save();
         ctx.translate(this.x,this.y);
-        const size=this.isBoss?this.size*1.1:Math.max(34,this.size*1.42);
+        const size=this.mass?this.size*1.15:this.isBoss?this.size*1.1:Math.max(34,this.size*1.42);
         if(!this.isBoss && this.hp<this.maxHp) {
             const y=-size/2-5;
             ctx.fillStyle='#263044';

@@ -1,9 +1,9 @@
 // Primary damage per second is normalized separately from secondary area effects.
 export const gear=[
-    ['lance','Lança votiva','Atravessa um alvo e acerta outro por 55%.','#64eaff',1,1,0],
+    ['lance','Lança votiva','Impacto direto no primeiro alvo. Dano estável.','#64eaff',1,1,0],
     ['twin','Canhão duplo','Dois feixes paralelos. Concentre o fogo.','#ffba42',.84,.58,1],
     ['moon','Foice lunar','Salta para um vizinho a até 180 px por 60%.','#e486ff',.94,.9,0],
-    ['prism','Vitral','Laser veloz que atravessa até três alvos.','#859cff',1.32,1.23,0],
+    ['prism','Vitral','Laser veloz. Ignora metade da proteção da Couraça.','#859cff',1.32,1.23,0],
     ['hammer','Malho de cinzas','O impacto causa 40% em um raio de 92 px.','#ff7442',1.54,1.4,0],
     ['thorn','Besta de espinhos','Três espinhos em leque. Aproxime-se para concentrar o dano.','#a4fd5f',1.1,.54,2]
 ].map(([id,name,desc,color,rate,power,extra])=>({id,name,desc,color,rate,power,extra,src:'assets/relic_'+id+'.png'}));

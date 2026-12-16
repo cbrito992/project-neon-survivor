@@ -121,8 +121,27 @@ export function impact(s,e,enemies){
             s.vx=Math.cos(a)*12;s.vy=Math.sin(a)*12;s.damage*=.6;s.hit=[e];return;
         }
     }
-    const limit=s.kind==='prism'?2:s.kind==='lance'?1:0;
-    if(limit>(s.hit?.length||0)){
-        (s.hit??=[]).push(e);s.damage*=s.kind==='prism'?.72:.55;
-    }else s.active=false;
+    s.active=false;
+}
+
+// Entry point of the swept projectile against the nearest living body.
+export function firstContact(s,enemies){
+    const dx=s.x-s.oldX,dy=s.y-s.oldY,span=dx*dx+dy*dy;
+    let first,entry=Infinity;
+    for(const e of enemies){
+        if(e.hp<=0||s.hit?.includes(e))continue;
+        const x=e.x-s.oldX,y=e.y-s.oldY,r=s.size+e.size*.5;
+        const c=x*x+y*y-r*r;
+        let t=0;
+        if(c>0){
+            const dot=x*dx+y*dy;
+            if(dot<=0)continue;
+            const disc=dot*dot-span*c;
+            if(disc<0)continue;
+            t=(dot-Math.sqrt(disc))/span;
+        }
+        if(t<=1&&t<entry){entry=t;first=e;}
+    }
+    if(first){s.x=s.oldX+dx*entry;s.y=s.oldY+dy*entry;}
+    return first;
 }

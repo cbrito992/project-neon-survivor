@@ -129,20 +129,30 @@ export class GridWorld {
         return result;
     }
 
+    changeSector(index){
+        this.sectorPath="assets/sector"+((index-1)%4)+".webp";
+        this.arrived=this.time;
+        loadImage(this.sectorPath);
+    }
+
     drawSky(ctx,player,canvas,boss) {
         ctx.save();
         ctx.fillStyle=boss?'#160812':'#090714';
         ctx.fillRect(0,0,canvas.width,canvas.height);
-        const sky=loadImage(SPRITES.sky);
+        const sky=loadImage(this.sectorPath||SPRITES.sky);
         if(sky?.ready) {
             // Cover the viewport without stretching the planet. Focus the portrait crop on it.
             const img=sky.image;
             const scale=1.10*Math.max(canvas.width/img.width,canvas.height/img.height);
             const w=img.width*scale,h=img.height*scale;
-            const focus=canvas.width<canvas.height ? .13 : .5;
+            const focus=canvas.width<canvas.height ? (this.sectorPath==='assets/sector1.webp'?.86:.13) : .5;
             const panX=focus+.07*Math.sin(player.x/1500)+.035*Math.sin(this.time*.0009);
             const panY=.42+.18*Math.sin(player.y/1650)+.07*Math.cos(this.time*.0013);
             ctx.drawImage(img,(canvas.width-w)*panX,(canvas.height-h)*panY,w,h);
+            if(this.sectorPath){
+                ctx.fillStyle="rgba(4,3,19,"+(.34+.5*Math.max(0,1-(this.time-this.arrived)/80))+")";
+                ctx.fillRect(0,0,canvas.width,canvas.height);
+            }
             if(boss) {
                 ctx.fillStyle='#b009292e';
                 ctx.fillRect(0,0,canvas.width,canvas.height);

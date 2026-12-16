@@ -1,3 +1,5 @@
+import {separate,confluence,drawLinks} from './confluence.js';
+import {cue} from './sfx.js';
 import {paths,tier,equipped,count,invoke,promote,xpCost,repair} from './relics.js';
 import {ritual,omen,bosses} from './living.js';
 import {inventory,preview,skillBar} from './hangar.js';
@@ -12,7 +14,7 @@ import { CONFIG, SHAPE_RULES, AUDIO, POWER_UPS } from './config.js';
 import { Player } from './player.js';
 import { Enemy } from './enemy.js';
 import { ParticleSystem } from './particles.js';
-import { Projectile,impact,touches } from './projectile.js';
+import { Projectile,impact,touches,firstContact } from './projectile.js';
 import { XPGem, Orb, drawSaw } from './xp.js';
 import { GridWorld } from './grid-world.js';
 
@@ -584,7 +586,7 @@ function startGame(shape) {
 function spawnBoss() {
     bossPhase = true;
     if(warningMessage) warningMessage.style.display = 'none';
-    enemies = [];
+    enemies = enemies.filter(e=>e.mass);
 
     if(AUDIO.bgm) AUDIO.bgm.pause();
     playSound(AUDIO.bossbgm);
@@ -785,6 +787,7 @@ function shootNearestEnemy() {
         player.scale = 1.15;
         player.recoil=10;
         const gun=equipped(player.stats);
+        cue(gun.id);
 
         const aim = Math.atan2(nearestEnemy.y-player.y, nearestEnemy.x-player.x);
         for (let i = 0; i < count(player.stats); i++) {
@@ -842,6 +845,7 @@ function update(deltaFrames = 1) {
     repair(player,deltaFrames);
     if (frameCount % 5 === 0) updateHUD();
     if (gridResult.message) {
+        cue('gem');
         floatingTexts.push({ x: player.x, y: player.y - 45, text: gridResult.message,
             life: 1.4, color: gridResult.color, centered: true });
     }
@@ -871,6 +875,7 @@ function update(deltaFrames = 1) {
         const gem = xpGems[i];
         if (gem.advance(player,deltaFrames)) {
             xpGems.splice(i, 1);
+            cue('gem');
             currentXP++;
             if(currentXP>=xpToNextLevel){triggerLevelUp();if(isPaused)return;}
         }
@@ -902,30 +907,6 @@ function update(deltaFrames = 1) {
         });
     }
 
-    if (frameCount % 4 === 0) {
-        for (let i = 0; i < enemies.length; i++) {
-            for (let j = i + 1; j < enemies.length; j++) {
-                let e1 = enemies[i];
-                let e2 = enemies[j];
-                if (e1.isBoss || e2.isBoss) continue;
-
-                let dx = e1.x - e2.x;
-                let dy = e1.y - e2.y;
-                const minDist = (e1.size + e2.size)/2;
-                if (Math.abs(dx) >= minDist || Math.abs(dy) >= minDist) continue;
-                const dist = Math.sqrt(dx*dx + dy*dy);
-
-                if (dist < minDist && dist > 0) {
-                    let overlap = (minDist - dist) / 2;
-                    let pushX = (dx / dist) * overlap * 0.8;
-                    let pushY = (dy / dist) * overlap * 0.8;
-                    e1.x += pushX; e1.y += pushY;
-                    e2.x -= pushX; e2.y -= pushY;
-                }
-            }
-        }
-    }
-
     for (let i = projectiles.length - 1; i >= 0; i--) {
         const proj = projectiles[i];
         proj.update(deltaFrames);
@@ -940,46 +921,56 @@ function update(deltaFrames = 1) {
                 proj.active = false;
             }
         } else {
-            for (let j = enemies.length - 1; j >= 0; j--) {
-                const enemy = enemies[j];
-                if(enemy.hp>0&&!proj.hit?.includes(enemy)&&touches(proj,enemy)){
-                    let damageDealt = proj.damage * (enemy.guard ? .35 : 1);
-                    let enemyMaxHp = enemy.maxHp;
+            const enemy=firstContact(proj,enemies);
+            if(enemy){
+                cue('impact');
+                let damageDealt = proj.damage * (enemy.guard ? (proj.kind==='prism' ? .675 : .35) : 1);
+                let enemyMaxHp = enemy.maxHp;
 
-                    if (player.shape === 'triangle' && (enemy.hp / enemyMaxHp) < 0.20) damageDealt *= 2;
+                if (player.shape === 'triangle' && (enemy.hp / enemyMaxHp) < 0.20) damageDealt *= 2;
 
-                    enemy.hp -= damageDealt;
-                    impact(proj,enemy,enemies);
-                    particles.createExplosion(proj.x,proj.y,proj.color);
+                enemy.hp -= damageDealt;
+                impact(proj,enemy,enemies);
+                particles.createExplosion(proj.x,proj.y,proj.color);
 
-                    if (floatingTexts.length < 26) {
-                        floatingTexts.push({
-                            x: enemy.x + (Math.random() * 20 - 10),
-                            y: enemy.y - 20,
-                            text: Math.round(damageDealt*10)/10+(proj.isCrit?' !':''),
-                            life: proj.isCrit?1.25:.78,
-                            color: proj.isCrit?'#ffea00':'#dcf6ff'
-                        });
-                    }
-
-                    break;
+                if (floatingTexts.length < 26) {
+                    floatingTexts.push({
+                        x: enemy.x + (Math.random() * 20 - 10),
+                        y: enemy.y - 20,
+                        text: Math.round(damageDealt*10)/10+(proj.isCrit?' !':''),
+                        life: proj.isCrit?1.25:.78,
+                        color: proj.isCrit?'#ffea00':'#dcf6ff'
+                    });
                 }
+
             }
         }
     }
 
+    const steps=Math.ceil(deltaFrames-1e-8)||1;
+    const before=projectiles.length;
+    for(let n=0;n<steps;n++){
+        for(const e of enemies)e.update(player.x,player.y,deltaFrames/steps,projectiles);
+        separate(enemies);
+    }
+    if(projectiles.length>before)cue('hostile');
+    const entity=confluence(enemies,player,deltaFrames);
+    if(entity){
+        particles.createExplosion(entity.x,entity.y,entity.color,true);
+        floatingTexts.push({x:entity.x,y:entity.y-60,text:'Amálgama · '+entity.generation,centered:true,life:1.6,color:entity.color});
+    }
     for (let i = enemies.length - 1; i >= 0; i--) {
         const enemy = enemies[i];
-        const distance = enemy.update(player.x, player.y, deltaFrames, projectiles);
+        const distance=Math.hypot(enemy.x-player.x,enemy.y-player.y);
 
         if(enemy.isBoss&&ritual(enemy,player,deltaFrames,projectiles,Projectile))playSound(AUDIO.soundbossatk);
 
         if (enemy.hp > 0 && distance < player.shieldRadius && player.shield > 0) {
-            if (player.takeDamage(enemy.isBoss ? 14 : enemy.dash ? 10 : 5)) playSound(AUDIO.colision);
+            if (player.takeDamage(enemy.isBoss ? 14 : enemy.mass ? 9+enemy.generation : enemy.dash ? 10 : 5)) playSound(AUDIO.colision);
             if (!enemy.isBoss) enemy.hp -= 0.5 * deltaFrames;
         }
         else if (enemy.hp > 0 && distance < player.size / 2 + enemy.size / 2) {
-            if (player.takeDamage(enemy.isBoss ? 14 : enemy.dash ? 10 : 5)) {
+            if (player.takeDamage(enemy.isBoss ? 14 : enemy.mass ? 9+enemy.generation : enemy.dash ? 10 : 5)) {
                 triggerShake();
                 playSound(AUDIO.colision);
             }
@@ -1011,7 +1002,8 @@ function update(deltaFrames = 1) {
             if (xpGems.length > 300) xpGems.shift();
 
             particles.createExplosion(enemy.x, enemy.y, enemy.color, enemy.isBoss);
-            const drops=enemy.isBoss?30:({tank:4,elite:7,ranged:2}[enemy.type]||1);
+            cue('kill');
+            const drops=enemy.isBoss?30:enemy.mass?Math.min(25,enemy.mass*2):({tank:4,elite:7,ranged:2}[enemy.type]||1);
             for(let drop=0;player.level<99 && drop<drops && xpGems.length<320;drop++){
                 xpGems.push(new XPGem(enemy.x + (Math.random()*40-20), enemy.y + (Math.random()*40-20)));
             }
@@ -1037,6 +1029,8 @@ function update(deltaFrames = 1) {
 
         currentBossScoreTarget += 300 + (bossLevel * 100);
         nextBossAt = Math.max(nextBossAt+BOSS_INTERVAL,elapsedSeconds+90);
+        gridWorld.changeSector(bossLevel);
+        cue('sector');
         bossLevel++;
         player.evolveColor();
     }
@@ -1074,6 +1068,7 @@ function draw(deltaFrames = 1) {
         ctx.restore();
     }
 
+    for(const enemy of enemies) if(enemy.links)drawLinks(ctx,enemy);
     for(const enemy of enemies) if(enemy.isBoss) omen(ctx,enemy); else if(enemy.warning) enemy.drawWarning(ctx);
     particles.updateAndDraw(ctx, deltaFrames);
     enemies.forEach(enemy => visible(enemy) && enemy.draw(ctx));

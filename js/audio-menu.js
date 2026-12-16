@@ -1,3 +1,4 @@
+import {unlock,mix} from './sfx.js';
 const music = new Set(['introneon','bgm','bossbgm']);
 const clamp = n => Number.isFinite(n) ? Math.max(0,Math.min(1,n)) : .5;
 const storageKey='neon.sound.v1';
@@ -6,11 +7,15 @@ export function setupSound(tracks) {
     let saved;
     try { saved=JSON.parse(localStorage.getItem(storageKey)); } catch {}
     const levels={music:clamp(saved?.music),effects:clamp(saved?.effects),muted:saved?.muted===true};
+    const enable=()=>{unlock();mix(levels);};
+    document.addEventListener('pointerdown',enable,true);
+    document.addEventListener('keydown',enable,true);
     const controls = [...document.querySelectorAll('[data-channel]')];
     const muteButtons = [...document.querySelectorAll('[data-mute]')];
     const menus = [...document.querySelectorAll('.sound-menu')];
 
     function sync() {
+        mix(levels);
         for(const [name,track] of Object.entries(tracks)) {
             track.volume=music.has(name)?levels.music:levels.effects;
             track.muted=levels.muted;

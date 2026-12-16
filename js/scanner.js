@@ -24,11 +24,10 @@ function signal(id,src,color,name,detail) {
     panel.hidden=!src;
     if(!src) return;
     const icon=byId(id+'Icon');
+    byId(id+"Name").textContent=name;panel.style.color=color;
     if(icon.dataset.path!==src) {
         icon.dataset.path=src;
         icon.src=src;
-        panel.style.color=color;
-        byId(id+'Name').textContent=name;
     }
     byId(id+'State').textContent=detail;
 }
@@ -37,7 +36,7 @@ export function priority(enemies,player) {
     let best=null,score=Infinity;
     for(const e of enemies) {
         if(e.hp<=0 || !e.inView(player)) continue;
-        const rank=e.dash?-1:e.ritual||e.warning?e.ritual||e.warning:100+Math.hypot(e.x-player.x,e.y-player.y);
+        const rank=e.dash?-1:e.links?e.countdown-145:e.ritual||e.warning?e.ritual||e.warning:100+Math.hypot(e.x-player.x,e.y-player.y);
         if(rank<score) { best=e; score=rank; }
     }
     return best;
@@ -48,9 +47,9 @@ export function scan(enemies,grid,player,effects,lang) {
     const e=priority(enemies,player);
     if(e) {
         const action=l.attack[types.indexOf(e.type)];
-        const state=e.isBoss?(e.ritual?bosses[e.shape][1]+' · '+(e.ritual/60).toFixed(1)+' s':l.approach):e.dash?l.dash:e.guard?l.guard:
+        const state=e.links?'Fusão · '+(e.countdown/60).toFixed(1)+' s':e.isBoss?(e.ritual?bosses[e.shape][1]+' · '+(e.ritual/60).toFixed(1)+' s':l.approach):e.dash?l.dash:e.guard?l.guard:
             e.warning?action+' · '+(e.warning/60).toFixed(1)+' s':e.type==='normal'?action:l.approach;
-        signal('threat',e.isBoss?SPRITES.bosses[e.shape]:e.sprite,e.color,e.isBoss?bosses[e.shape][0]:l[e.type],state);
+        signal('threat',e.isBoss?SPRITES.bosses[e.shape]:e.sprite,e.color,e.mass?'Amálgama '+e.generation:e.isBoss?bosses[e.shape][0]:l[e.type],state);
     } else signal('threat');
     const f=grid.features.find(site=>site.active && site.near);
     if(f) signal('site',SPRITES.sites[f.type],COLORS[f.type],l[f.type],f.label);

@@ -68,6 +68,6 @@ for(const [weapon,g] of gear.entries()){
     shot.kind=g.id;shot.update(5);assert(touches(shot,a));
     impact(shot,a,[a,b]);
     if(g.id==='hammer')assert.equal(b.hp,16);
-    assert.equal(shot.active,['moon','lance','prism'].includes(g.id));
+    assert.equal(shot.active,g.id==='moon');
 }
 console.log('OK · regen, 99 levels, 9 skills, 4 boss rituals, 6 relics');

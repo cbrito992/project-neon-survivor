@@ -10,7 +10,7 @@ button:hover,button:focus-visible,input:focus{border-color:var(--accent);backgro
 canvas{touch-action:none;max-width:100%;max-height:100dvh;object-fit:contain}
 #gameCanvas{position:fixed;inset:0;width:100%;height:100dvh;object-fit:fill;z-index:0;pointer-events:auto}
 #hud,#warningMessage,#bossHpContainer{z-index:2}
-#startMenu{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;overflow:auto;background:#090f1a url(assets/orbit.svg) center/cover}
+#startMenu{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;overflow:auto;background:linear-gradient(90deg,transparent 48%,#04091688 82%),url(assets/hangar.webp) 28% bottom/cover no-repeat}
 header,footer,main,.audio-controls,nav,.faction-group,.hud-top-row,.hud-bottom-row,.hud-bars,.hud-stats,.hud-controls,.bar-wrapper,.columns{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header,footer{margin:0 5vw;font:12px monospace;letter-spacing:1px;padding:18px 0;color:var(--muted)}
 header{border-bottom:1px solid #b6d8ff38;color:white}
@@ -281,3 +281,21 @@ ol{padding-left:23px;font:14px/1.9 monospace;white-space:pre-wrap;overflow-wrap:
 #skills button:not(:disabled){box-shadow:inset 0 -8px 16px #42d9f016}
 @media(max-width:900px){#hud:has(+ #pausePanel:not([hidden])) #skills{visibility:hidden}}
 @media(max-height:550px){#skills{bottom:50%;transform:translateY(50%)}}
+
+/* Flight deck */
+#startMenu{background-color:#030a16}
+#startMenu .menu-content{background:#06101dea;box-shadow:0 20px 58px #01071299}
+.title-container{align-self:flex-start;transform:skew(-8deg);text-align:left}
+.title-container h1{font-size:min(6.3vw,10vh);line-height:.86}
+.subtitle{color:#062339;-webkit-text-stroke:.052em #aff9ff}
+.edition{background:transparent;text-shadow:0 1px 4px black;margin-top:.55em;padding-left:.35em}
+@media(min-width:901px){
+ #startMenu main{margin:auto 4vw;justify-content:flex-end}
+ .title-container{position:absolute;top:10%;left:5%}
+}
+@media(max-width:900px){
+ #startMenu{background:linear-gradient(transparent 270px,#030a16 440px),url(assets/hangar.webp) 27% top/auto 440px no-repeat #030a16}
+ #startMenu main{margin:0 auto;padding:14px 0;gap:0}
+ .title-container{height:330px;padding-left:12px}
+ .title-container h1{font-size:clamp(32px,8vw,47px)}
+}

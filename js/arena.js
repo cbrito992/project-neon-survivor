@@ -1,3 +1,4 @@
+import {cue} from './sfx.js';
 import {keys,joystick} from './input.js';
 import {drawNeonShape} from './shapes.js';
 import {drawSprite,SPRITES,loadImage} from './assets.js';
@@ -58,6 +59,7 @@ export function setupArena(shape,language){
             const me=await post({join:true,name:byId('playerName').value,shape:shape()});
             if(v!==version){await post({...me,leave:true});return;}
             session=me;
+            let latestShot=0;
             while(v===version){
                 const t=performance.now();
                 const state=await post({...me,
@@ -72,7 +74,13 @@ export function setupArena(shape,language){
                 status.textContent=state.started?time(state.seconds)+'   /   '+state.players.length+' '+tr('vivos','alive','vivos')+'   /   '+(state.rank>10?'10+':'#'+state.rank):
                     state.players.length+'/8   ·   '+(state.countdown||tr('Aguardando outro jogador','Waiting for another player','Esperando otro jugador'));
                 canvas.hidden=!state.started;
-                if(state.started)render(ctx,state,me.id);
+                if(state.started){
+                    for(const [,,owner,sequence] of state.shots){
+                        if(sequence>latestShot)cue(owner===me.id?'lance':'hostile');
+                        latestShot=Math.max(latestShot,sequence||0);
+                    }
+                    render(ctx,state,me.id);
+                }
                 await new Promise(resolve=>setTimeout(resolve,Math.max(0,70-performance.now()+t)));
             }
         }catch{if(v===version)status.textContent=tr('Sem conexão com a arena','Arena offline','Arena sin conexión');}

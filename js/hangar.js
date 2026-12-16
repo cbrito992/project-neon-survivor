@@ -60,7 +60,7 @@ export function preview(p,time){
         for(const key of Object.keys({...archive,...bosses})){
             const c=el('file-'+key).getContext('2d');
             c.clearRect(0,0,76,76);c.save();c.translate(38,38);
-            creature(c,{isBoss:!!bosses[key],shape:key,type:key,sprite:SPRITES.enemies[key],
+            creature(c,{mass:key==='amalgam'?4:0,generation:1,isBoss:!!bosses[key],shape:key,type:key,sprite:SPRITES.enemies[key],
                 age:time*.06+key.length*18,rotation:0,gaze:time*.001},72);
             c.restore();
         }

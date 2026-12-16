@@ -71,3 +71,11 @@ Cada nível acrescenta 0,006 ao multiplicador de dano. Há 25 escolhas de módul
 | Círculo | Errante · Dobra | Tecelão · Maré | Eclipse · Singularidade |
 
 Os poderes também são acionados pelos botões na tela. Cada um tem sua própria recarga, congelada na pausa. A trilha de classes e o arsenal são exclusivos do solo. Execute `node relics.test.mjs` para verificar evolução, efeitos, recargas e chefes.
+
+## Amálgamas e setores
+
+No solo, quatro inimigos próximos e visíveis podem iniciar uma fusão. Vínculos laranja e um contador no scanner marcam os 2,4 segundos para eliminar um participante ou separar o grupo. A Amálgama conserva a vida restante dos quatro, ganha resistência e dispara em leque radial. Pode fundir-se novamente, inclusive com outras Amálgamas, sem limite de geração. O tamanho, a velocidade e o número de disparos têm limites para preservar a leitura da tela. Chefes ficam fora da fusão.
+
+Os tiros comuns param no primeiro corpo atingido. O Vitral ignora metade da proteção da Couraça. A Foice muda de direção ao atingir um inimigo e o Malho causa dano em área. Os poderes de classe mantêm seus efeitos de área.
+
+Após cada chefe, a Grade alterna entre quatro cenários. Os efeitos sintetizados usam o controle de efeitos e a opção de silenciar. Execute `node confluence.test.mjs` para testar fusões, interrupções, colisões, setores e o encaminhamento de áudio.

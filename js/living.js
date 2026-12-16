@@ -32,6 +32,24 @@ function joint(c,img,x,y,w,h,px,py,angle){
     c.restore();
 }
 export function creature(c,e,size) {
+    if(e.mass){
+        // The colony grows new nerve endings with each generation.
+        c.save();c.scale(size/100,size/100);
+        const count=Math.min(12,5+e.generation);
+        c.fillStyle='#4a0b2e';c.strokeStyle='#ff864c';c.lineWidth=2;
+        c.beginPath();c.arc(0,0,29,0,tau);c.fill();c.stroke();
+        for(let i=0;i<count;i++){
+            const angle=i*tau/count+e.age*.012;
+            const y=39+5*Math.sin(e.age*.07+i*2)-(e.warning?8:0);
+            c.save();c.rotate(angle);
+            c.beginPath();c.moveTo(-7,23);c.quadraticCurveTo(-12,y,4,y+10);
+            c.lineTo(7,23);c.fill();c.stroke();
+            eye(c,0,y-5,5,e.age+i*13,e.gaze-e.rotation-angle,'#ff9059',e.warning);
+            c.restore();
+        }
+        eye(c,0,0,19,e.age,e.gaze-e.rotation,'#ff5244',e.warning);
+        c.restore();return true;
+    }
     const asset=loadImage(e.isBoss?SPRITES.bosses[e.shape]:e.sprite);
     if(!asset?.ready) return false;
     const img=asset.image, n=img.width, t=e.age, charge=e.ritual||e.warning;
@@ -86,6 +104,7 @@ export const bosses={
     hexagon:['Seis Viúvas','Estigma','Seis pilotos partilham agora o mesmo ventre. A marca fica onde você estava. Saia dela antes que se abra.']
 };
 export const archive={
+    amalgam:['Amálgama','Quatro sinais presos no mesmo corpo. Rompa os vínculos alaranjados eliminando um deles antes da fusão. A colônia pode voltar a crescer.'],
     normal:['Garra','Os braços das docas arrancavam destroços dos cascos. Agora procuram a cabine pelos flancos.'],
     fast:['Ferrão','Um mensageiro com a última ordem presa no crânio. Desvie depois que ele alinhar a rota.'],
     ranged:['Oráculo','A lente de navegação ainda prevê encontros. Mude de direção quando o olho abrir.'],
