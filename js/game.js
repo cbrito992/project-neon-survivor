@@ -1,3 +1,5 @@
+import { interval, damage, dps, draft } from './balance.js';
+import { setupArena, recordSolo, position, soloTimes } from './arena.js';
 import { CONFIG, SHAPE_RULES, AUDIO, POWER_UPS } from './config.js';
 import { Player } from './player.js';
 import { Enemy } from './enemy.js';
@@ -11,14 +13,20 @@ import { GridWorld } from './grid-world.js';
 // ==========================================
 const i18n = {
     en: {
+        guide: "Blue ring marks you. WASD or drag to move. Stay inside the circle. Automatic fire.",
+        explain: "Survival time per run · ★ Victory",
+        controls: "WASD or drag  /  Auto-fire",
+        menu_lore: "Lore",
+        menu_support: "Support",
+        menu_play: "Play solo",
         menu_placeholder: "ENTER CALL SIGN",
         menu_select_protocol: "CHOOSE YOUR SIGIL:",
         fac_tri_btn: "Triangle<br><small>Offense</small>",
         fac_cir_btn: "Circle<br><small>Mobility</small>",
         fac_squ_btn: "Square<br><small>Defense</small>",
-        menu_play: "BEGIN THE RITE",
-        menu_lore: "CHRONICLES",
-        menu_support: "SUPPORT THE GRID",
+
+
+
         supp_title: "SUPPORT THE GRID",
         supp_thanks: "Thank you for playing Neon Survivor! Your survival helps keep the Grid alive.",
         supp_features_title: "UPCOMING PROTOCOLS [ROADMAP]:",
@@ -70,14 +78,20 @@ const i18n = {
         pu_omega_n: "Omega Protocol", pu_omega_d: "+2 Projectiles, +25% Atk Speed"
     },
     pt: {
+        guide: "Você é o piloto com aro azul. Mova-se com WASD ou arraste. Fique dentro do círculo. Disparo automático.",
+        explain: "Tempo de sobrevivência por partida · ★ Vitória",
+        controls: "WASD ou arraste  /  Tiro automático",
+        menu_lore: "Crônicas",
+        menu_support: "Apoiar",
+        menu_play: "Jogar solo",
         menu_placeholder: "INSERIR CÓDIGO",
         menu_select_protocol: "ESCOLHA SEU SIGILO:",
         fac_tri_btn: "Triângulo<br><small>Ataque</small>",
         fac_cir_btn: "Círculo<br><small>Mobilidade</small>",
         fac_squ_btn: "Quadrado<br><small>Defesa</small>",
-        menu_play: "INICIAR O RITO",
-        menu_lore: "CRÔNICAS",
-        menu_support: "APOIAR A GRADE",
+
+
+
         supp_title: "APOIE A GRADE",
         supp_thanks: "Obrigado por jogar Neon Survivor! Sua sobrevivência ajuda a manter a Grade viva.",
         supp_features_title: "PRÓXIMOS PROTOCOLOS [ROADMAP]:",
@@ -129,14 +143,20 @@ const i18n = {
         pu_omega_n: "Protocolo Ômega", pu_omega_d: "+2 Projéteis, +25% Vel. Ataque"
     },
     es: {
+        guide: "Tu aro es azul. Usa WASD o arrastra. Quédate dentro del círculo. Disparo automático.",
+        explain: "Tiempo por partida · ★ Victoria",
+        controls: "WASD o arrastra  /  Disparo automático",
+        menu_lore: "Crónicas",
+        menu_support: "Apoyar",
+        menu_play: "Jugar solo",
         menu_placeholder: "INGRESAR CÓDIGO",
         menu_select_protocol: "SELECCIONE PROTOCOLO:",
         fac_tri_btn: "Triángulo<br><small>Ataque</small>",
         fac_cir_btn: "Círculo<br><small>Movilidad</small>",
         fac_squ_btn: "Cuadrado<br><small>Defensa</small>",
-        menu_play: "ENTRAR A LA RED",
-        menu_lore: "ARCHIVOS",
-        menu_support: "APOYAR LA RED",
+
+
+
         supp_title: "APOYA LA RED",
         supp_thanks: "¡Gracias por jugar Neon Survivor! Tu supervivencia ayuda a mantener la Red viva.",
         supp_features_title: "PRÓXIMOS PROTOCOLOS [ROADMAP]:",
@@ -259,6 +279,7 @@ let totalPausedTime = 0;
 let pauseStartTime = 0;
 let elapsedSeconds = 0;
 
+let previousRuns = [];
 let frameCount = 0;
 let lastFrameTime = 0;
 let gridWorld;
@@ -270,7 +291,7 @@ function playSound(audioElement) {
     if(!audioElement) return;
     try {
         audioElement.currentTime = 0;
-        audioElement.play();
+        audioElement.play().catch(() => {});
     } catch(e) {}
 }
 
@@ -328,7 +349,20 @@ let gameActive = false;
 let isPaused = false;
 let shakeTime = 0;
 let enemyShape = '';
-let selectedShape = '';
+let selectedShape = 'triangle';
+function syncBonus() {
+    const bonus = t('fac_' + selectedShape.slice(0,3) + '_desc').split('\n').slice(-2);
+    document.getElementById('bonus').textContent = bonus.join('  ·  ');
+    document.documentElement.dataset.ship = selectedShape;
+    document.documentElement.lang = currentLang;
+    document.querySelectorAll('.faction-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.shape === selectedShape));
+}
+syncBonus();
+langSelect.addEventListener('change', syncBonus);
+setupArena(() => selectedShape, () => currentLang);
+const qr = document.querySelector('#donate img');
+qr.onload = () => document.getElementById('donate').hidden = false;
+openSupportBtn.addEventListener('click', () => { qr.src = 'assets/picpay.svg'; }, {once:true});
 
 let bossPhase = false;
 let bossEntity = null;
@@ -344,25 +378,12 @@ let xpToNextLevel = 10;
 let lastAttackTime = 0;
 
 document.querySelectorAll('.faction-btn').forEach(button => {
-    button.addEventListener('mouseenter', (e) => {
-        if(!factionTooltip) return;
-        const shape = e.currentTarget.getAttribute('data-shape');
-        factionTooltip.innerText = t(`fac_${shape.substring(0,3)}_desc`);
-        factionTooltip.style.display = 'block';
-        const rect = e.target.getBoundingClientRect();
-        factionTooltip.style.top = (rect.top - 70) + 'px';
-        factionTooltip.style.left = rect.left + 'px';
-    });
-    button.addEventListener('mouseleave', () => {
-        if(factionTooltip) factionTooltip.style.display = 'none';
-    });
-
     button.addEventListener('click', (e) => {
         playSound(AUDIO.clickhud);
         document.querySelectorAll('.faction-btn').forEach(b => b.classList.remove('selected'));
         e.currentTarget.classList.add('selected');
         selectedShape = e.currentTarget.getAttribute('data-shape');
-        if(playBtn) playBtn.disabled = false;
+        syncBonus();
     });
 });
 
@@ -413,7 +434,7 @@ function returnToMenu() {
 
     if(AUDIO.bgm) AUDIO.bgm.pause();
     if(AUDIO.bossbgm) AUDIO.bossbgm.pause();
-    try { if(AUDIO.introneon) { AUDIO.introneon.currentTime = 0; AUDIO.introneon.play(); } } catch(e) {}
+    try { if(AUDIO.introneon) { AUDIO.introneon.currentTime = 0; AUDIO.introneon.play().catch(() => {}); } } catch(e) {}
 
     if(hud) hud.style.display = 'none';
     if(bossHpContainer) bossHpContainer.style.display = 'none';
@@ -439,10 +460,10 @@ if(quitBtn) {
 }
 
 function togglePause() {
-    if (!gameActive) return;
+    if (!gameActive || levelUpMenu.style.display === 'flex') return;
     isPaused = !isPaused;
 
-    if(pauseBtn) pauseBtn.innerText = isPaused ? t('go_retry').split(' ')[0] : t('pause_btn');
+    if(pauseBtn) pauseBtn.innerText = isPaused ? ({pt:'Continuar',en:'Resume',es:'Continuar'})[currentLang] : t('pause_btn');
 
     if (isPaused) {
         pauseStartTime = Date.now();
@@ -450,7 +471,7 @@ function togglePause() {
         if(AUDIO.bossbgm) AUDIO.bossbgm.pause();
     } else {
         totalPausedTime += Date.now() - pauseStartTime;
-        try { bossPhase ? AUDIO.bossbgm.play() : AUDIO.bgm.play(); } catch(e) {}
+        try { bossPhase ? AUDIO.bossbgm.play().catch(() => {}) : AUDIO.bgm.play().catch(() => {}); } catch(e) {}
     }
 }
 
@@ -463,6 +484,7 @@ if(pauseBtn) {
 }
 
 window.addEventListener('keydown', (e) => {
+    if (document.querySelector('dialog[open]')) return;
     if (e.code === 'Space') {
         if (gameActive && levelUpMenu && levelUpMenu.style.display !== 'flex' && gameOverMenu && gameOverMenu.style.display !== 'flex') {
             e.preventDefault();
@@ -509,6 +531,7 @@ function generateDebris() {
 function startGame(shape) {
     cancelAnimationFrame(animationFrameId);
 
+    previousRuns = soloTimes();
     player = new Player(shape);
     enemyShape = SHAPE_RULES[shape];
 
@@ -560,7 +583,7 @@ function startGame(shape) {
         AUDIO.bossbgm.pause();
         AUDIO.bossbgm.currentTime = 0;
     }
-    try { if(AUDIO.bgm){ AUDIO.bgm.currentTime = 0; AUDIO.bgm.play(); } } catch(e) {}
+    try { if(AUDIO.bgm){ AUDIO.bgm.currentTime = 0; AUDIO.bgm.play().catch(() => {}); } } catch(e) {}
 
     gameLoop();
 }
@@ -584,7 +607,7 @@ function spawnBoss() {
         boss.maxHp = boss.hp;
         boss.speed = 1.5 + (bossLevel * 0.15);
         boss.color = '#ff0055';
-        boss.lastAttackTime = Date.now() + (i * 600);
+        boss.lastAttackTime = Date.now() - totalPausedTime + (i * 600);
         boss.attackPhase = 0;
         boss.x += (Math.random() - 0.5) * 500;
         boss.y += (Math.random() - 0.5) * 500;
@@ -629,7 +652,10 @@ function formatTime(seconds) {
 
 function updateHUD() {
     if(scoreElement) scoreElement.innerText = score;
-    if(timerElement) timerElement.innerText = formatTime(elapsedSeconds);
+    if(timerElement) {
+        const rank = position(previousRuns,Math.floor(elapsedSeconds));
+        timerElement.innerText = formatTime(elapsedSeconds) + (rank<=10?'  #'+rank:'  10+');
+    }
     if(playerLevelEl) playerLevelEl.innerText = player.level;
 
     const xpPercent = (currentXP / xpToNextLevel) * 100;
@@ -642,7 +668,7 @@ function updateHUD() {
     if(hpBar) hpBar.style.width = `${Math.max(0, Math.min(hpPercent, 100))}%`;
 
     if(statDmg) statDmg.innerText = `DMG: ${Math.round(player.stats.damageMult * 100)}%`;
-    if(statSpd) statSpd.innerText = `ATK SPD: ${Math.round((1 + player.stats.cooldownRed) * 100)}%`;
+    if(statSpd) statSpd.innerText = `ATK SPD: ${Math.round(80000 / interval(player.stats))}%`;
     if(statCrit) statCrit.innerText = `CRIT: ${Math.round(player.stats.critChance * 100)}%`;
     if(statArm) statArm.innerText = `ARMOR: ${player.stats.armor}`;
 
@@ -671,17 +697,20 @@ function triggerLevelUp() {
 
     if(document.activeElement) document.activeElement.blur();
 
-    let shuffled = [...POWER_UPS].sort(() => 0.5 - Math.random());
-    let choices = shuffled.slice(0, 3);
-
+    const choices = draft(POWER_UPS, player.ranks, player.level);
+    pauseStartTime = Date.now();
     choices.forEach(choice => {
         const btn = document.createElement('button');
         btn.className = `neon-btn upgrade-btn rarity-${choice.rarity}`;
-        btn.innerHTML = `<span class="upgrade-title">${t(choice.nameKey)}</span><span class="upgrade-desc">${t(choice.descKey)}</span>`;
+        const preview = { ...player, stats: { ...player.stats } };
+        choice.effect(preview);
+        const before = Math.round(dps(player.stats)), after = Math.round(dps(preview.stats));
+        const delta = before === after ? '' : ' · DPS ' + before + ' → ' + after;
+        btn.innerHTML = `<span class="upgrade-title">${t(choice.nameKey)}  /  ${(player.ranks[choice.id] || 0)+1}</span><span class="upgrade-desc">${t(choice.descKey)}${delta}</span>`;
         btn.onclick = () => {
             playSound(AUDIO.clickhud);
             choice.effect(player);
-            if(player.recalculateStats) player.recalculateStats();
+            player.ranks[choice.id] = (player.ranks[choice.id] || 0) + 1;
             resumeGame();
         };
         if(upgradeChoicesDiv) upgradeChoicesDiv.appendChild(btn);
@@ -689,8 +718,10 @@ function triggerLevelUp() {
 }
 
 function resumeGame() {
-    currentXP = 0;
-    xpToNextLevel = Math.floor(xpToNextLevel * 1.5);
+    totalPausedTime += Date.now() - pauseStartTime;
+    currentXP -= xpToNextLevel;
+    xpToNextLevel = 8 + player.level * 2;
+    if (currentXP >= xpToNextLevel) return triggerLevelUp();
     updateHUD();
     if(levelUpMenu) levelUpMenu.style.display = 'none';
     isPaused = false;
@@ -713,17 +744,12 @@ function shootNearestEnemy() {
     if (nearestEnemy) {
         player.scale = 1.3;
 
-        let finalDmg = 15 * player.stats.damageMult;
-        let isCrit = Math.random() < player.stats.critChance;
-
-        if (isCrit) finalDmg *= player.stats.critDmg;
-
+        const aim = Math.atan2(nearestEnemy.y-player.y, nearestEnemy.x-player.x);
         for (let i = 0; i < player.stats.projCount; i++) {
-            let spreadDist = 0;
-            if (i > 0) spreadDist = ((i % 2 === 0) ? 1 : -1) * (Math.ceil(i / 2) * 35);
-
-            let activeColor = player.getCurrentColor();
-            let proj = new Projectile(player.x, player.y, nearestEnemy.x + spreadDist, nearestEnemy.y + spreadDist, activeColor, finalDmg, false, player.shape, isCrit);
+            const angle = aim + (i % 2 ? -1 : 1) * Math.ceil(i/2) * .105;
+            const isCrit = Math.random() < player.stats.critChance;
+            const proj = new Projectile(player.x, player.y, player.x + Math.cos(angle), player.y + Math.sin(angle),
+                player.getCurrentColor(), damage(player.stats,isCrit), false, player.shape, isCrit);
             proj.size *= player.stats.projSize;
             projectiles.push(proj);
         }
@@ -735,8 +761,10 @@ function update(deltaFrames = 1) {
 
     frameCount++;
 
+
     let elapsedMs = Date.now() - gameStartTime - totalPausedTime;
     elapsedSeconds = elapsedMs / 1000;
+    if (frameCount % 6 === 0) updateHUD();
 
     if (elapsedSeconds >= nextBossAt - 10 && !hasWarnedBoss && !bossPhase) {
         if(warningMessage) warningMessage.style.display = 'block';
@@ -762,13 +790,11 @@ function update(deltaFrames = 1) {
     const gridResult = gridWorld?.update(player, enemies, deltaFrames);
     if (gridResult?.xp) {
         currentXP += gridResult.xp;
-        if (currentXP >= xpToNextLevel) triggerLevelUp();
+        if (currentXP >= xpToNextLevel) return triggerLevelUp();
     }
     if (gridResult?.message) {
         floatingTexts.push({ x: player.x, y: player.y - 45, text: gridResult.message, life: 2, color: gridResult.color });
     }
-
-    updateHUD();
 
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
         let ft = floatingTexts[i];
@@ -777,8 +803,8 @@ function update(deltaFrames = 1) {
         if (ft.life <= 0) floatingTexts.splice(i, 1);
     }
 
-    const now = Date.now();
-    let currentCooldown = 800 * (1 - player.stats.cooldownRed);
+    const now = Date.now() - totalPausedTime;
+    let currentCooldown = interval(player.stats);
     if (activeEffects.machinegun > 0) {
         activeEffects.machinegun -= deltaFrames;
         currentCooldown *= 0.2;
@@ -795,7 +821,7 @@ function update(deltaFrames = 1) {
         if (Math.hypot(player.x - gem.x, player.y - gem.y) < magnetRange + gem.size) {
             xpGems.splice(i, 1);
             currentXP++;
-            if (currentXP >= xpToNextLevel) triggerLevelUp();
+            if (currentXP >= xpToNextLevel) return triggerLevelUp();
         }
     }
 
@@ -833,8 +859,9 @@ function update(deltaFrames = 1) {
 
                 let dx = e1.x - e2.x;
                 let dy = e1.y - e2.y;
-                let dist = Math.hypot(dx, dy);
-                let minDist = e1.size/2 + e2.size/2;
+                const minDist = (e1.size + e2.size)/2;
+                if (Math.abs(dx) >= minDist || Math.abs(dy) >= minDist) continue;
+                const dist = Math.sqrt(dx*dx + dy*dy);
 
                 if (dist < minDist && dist > 0) {
                     if (e1.shape === 'triangle' && e2.shape === 'triangle') {
@@ -951,18 +978,19 @@ function update(deltaFrames = 1) {
         }
 
         if (distance < player.shieldRadius && player.shield > 0) {
-            player.takeDamage(enemy.isBoss ? 2 : 0.5);
-            if (!enemy.isBoss) enemy.hp -= 0.5;
-            playSound(AUDIO.colision);
+            if (player.takeDamage(enemy.isBoss ? 14 : 5)) playSound(AUDIO.colision);
+            if (!enemy.isBoss) enemy.hp -= 0.5 * deltaFrames;
         }
         else if (distance < player.size / 2 + enemy.size / 2) {
-            player.takeDamage(enemy.isBoss ? 5 : 0.5);
-            triggerShake();
-            playSound(AUDIO.colision);
+            if (player.takeDamage(enemy.isBoss ? 14 : 5)) {
+                triggerShake();
+                playSound(AUDIO.colision);
+            }
         }
 
         if (player.hp <= 0) {
             gameActive = false;
+            recordSolo(displayNick.textContent,elapsedSeconds);
             if(finalScoreElement) finalScoreElement.innerText = score;
             if(finalTimeElement) finalTimeElement.innerText = formatTime(elapsedSeconds);
 
@@ -973,6 +1001,7 @@ function update(deltaFrames = 1) {
             if(AUDIO.bgm) AUDIO.bgm.pause();
             if(AUDIO.bossbgm) AUDIO.bossbgm.pause();
             playSound(AUDIO.death);
+            return;
         }
 
         if (enemy.hp <= 0) {
@@ -981,7 +1010,9 @@ function update(deltaFrames = 1) {
                     let subEnemy = new Enemy(enemy.x + (Math.random()-0.5)*40, enemy.y + (Math.random()-0.5)*40, 'circle', 'fast');
                     subEnemy.size = enemy.size * 0.6;
                     subEnemy.generation = 2;
-                    subEnemy.hp = enemy.maxHp * 0.5;
+                    subEnemy.hp = subEnemy.maxHp = enemy.maxHp * 0.5;
+                    subEnemy.x = enemy.x + (k ? 14 : -14);
+                    subEnemy.y = enemy.y;
                     newEnemies.push(subEnemy);
                 }
                 enemies.splice(i, 1);
@@ -1016,7 +1047,7 @@ function update(deltaFrames = 1) {
         hasWarnedBoss = false;
         if(bossHpContainer) bossHpContainer.style.display = 'none';
         if(AUDIO.bossbgm) AUDIO.bossbgm.pause();
-        try { if(AUDIO.bgm) AUDIO.bgm.play(); } catch(e) {}
+        try { if(AUDIO.bgm) AUDIO.bgm.play().catch(() => {}); } catch(e) {}
 
         currentBossScoreTarget += 300 + (bossLevel * 100);
         nextBossAt += BOSS_INTERVAL;
@@ -1087,7 +1118,9 @@ function draw() {
 
     ctx.strokeStyle = bossPhase ? 'rgba(255, 50, 50, 0.2)' : 'rgba(0, 255, 255, 0.1)';
     ctx.lineWidth = 2;
+    const visible = o => Math.abs(o.x-player.x) < 860 && Math.abs(o.y-player.y) < 580;
     debris.forEach(d => {
+        if (!visible(d)) return;
         ctx.save();
         ctx.translate(d.x, d.y);
         ctx.rotate(d.rot);
@@ -1097,11 +1130,11 @@ function draw() {
         ctx.restore();
     });
 
-    xpGems.forEach(gem => gem.draw(ctx));
-    orbs.forEach(orb => orb.draw(ctx));
+    xpGems.forEach(gem => visible(gem) && gem.draw(ctx));
+    orbs.forEach(orb => visible(orb) && orb.draw(ctx));
 
     if (activeEffects.saw > 0) {
-        let sawAngle = Date.now() / 100;
+        let sawAngle = (Date.now() - totalPausedTime) / 100;
         let sawX = player.x + Math.cos(sawAngle) * 90;
         let sawY = player.y + Math.sin(sawAngle) * 90;
 
@@ -1121,8 +1154,8 @@ function draw() {
     }
 
     particles.updateAndDraw(ctx);
-    enemies.forEach(enemy => enemy.draw(ctx));
-    projectiles.forEach(proj => proj.draw(ctx));
+    enemies.forEach(enemy => visible(enemy) && enemy.draw(ctx));
+    projectiles.forEach(proj => visible(proj) && proj.draw(ctx));
     player.draw(ctx);
 
     floatingTexts.forEach(ft => {
@@ -1144,8 +1177,8 @@ function drawGrid(camX, camY) {
     ctx.lineWidth = 1;
 
     const gridSize = 100;
-    const offsetX = -camX % gridSize;
-    const offsetY = -camY % gridSize;
+    const offsetX = camX % gridSize;
+    const offsetY = camY % gridSize;
 
     ctx.beginPath();
     for(let x = -gridSize; x < canvas.width + gridSize; x += gridSize) {
@@ -1163,9 +1196,15 @@ function gameLoop(timestamp = performance.now()) {
     const deltaMs = Math.min(50, Math.max(0, timestamp - lastFrameTime));
     const deltaFrames = deltaMs / (1000 / 60) || 1;
     lastFrameTime = timestamp;
-    update(deltaFrames);
-    draw();
-    if (gameActive || isPaused) {
+    if (!isPaused) {
+        update(deltaFrames);
+        draw();
+    }
+    if (gameActive) {
         animationFrameId = requestAnimationFrame(gameLoop);
     }
 }
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && gameActive && !isPaused) togglePause();
+});

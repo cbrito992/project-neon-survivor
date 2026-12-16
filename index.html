@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -10,16 +10,17 @@
 
     <div id="startMenu" class="fullscreen-menu">
 
-        <div class="lang-selector">
-            <select id="langSelect" class="neon-select">
+        <header><b>◢◢ &nbsp; PARALLAX GAMES</b>
+            <select aria-label="Idioma" id="langSelect" class="neon-select">
                 <option value="en">English</option>
-                <option value="pt">Português (Brasil)</option>
+                <option value="pt" selected>Português (Brasil)</option>
                 <option value="es">Español</option>
             </select>
-        </div>
-
+        </header>
+        <main>
         <div class="title-container">
             <h1 class="epic-title">NEON<br><span class="subtitle">SURVIVOR</span></h1>
+            <div class="edition">SHAPEWALKER</div>
         </div>
 
         <div class="glass-panel menu-content">
@@ -27,29 +28,42 @@
 
             <p class="neon-text-blue" style="letter-spacing: 2px; margin-bottom: 5px; font-size: 12px;" data-i18n="menu_select_protocol">SELECT PROTOCOL:</p>
             <div class="buttons faction-group">
-                <button class="neon-btn pill-btn triangle faction-btn" data-shape="triangle" data-i18n="fac_tri_btn">Triangle<br><small>Offense</small></button>
+                <button class="neon-btn pill-btn triangle selected faction-btn" data-shape="triangle" data-i18n="fac_tri_btn">Triangle<br><small>Offense</small></button>
                 <button class="neon-btn pill-btn circle faction-btn" data-shape="circle" data-i18n="fac_cir_btn">Circle<br><small>Mobility</small></button>
                 <button class="neon-btn pill-btn square faction-btn" data-shape="square" data-i18n="fac_squ_btn">Square<br><small>Defense</small></button>
             </div>
 
-            <button id="playBtn" class="neon-btn play-btn epic-play" disabled data-i18n="menu_play">ENTER THE GRID</button>
+            <div id="bonus"></div>
+            <button id="playBtn" class="neon-btn play-btn epic-play" data-i18n="menu_play">ENTER THE GRID</button>
 
-            <div style="display: flex; gap: 10px; width: 100%;">
+            <button id="online">Battle Royale <small>2 – 8 &nbsp; / &nbsp; ONLINE</small></button>
+            <nav>
+                <button id="ranking">Ranking</button>
                 <button id="openLoreBtn" class="neon-btn small-btn pill-btn" style="flex: 1;" data-i18n="menu_lore">DATA ARCHIVES</button>
                 <button id="openSupportBtn" class="neon-btn small-btn pill-btn" style="flex: 1; border-color: #f0f; color: #f0f;" data-i18n="menu_support">SUPPORT THE GRID</button>
-            </div>
-
+            </nav>
             <div class="audio-controls">
                 <label>BGM <input type="range" id="bgmVolume" min="0" max="1" step="0.1" value="0.5"></label>
                 <label>SFX <input type="range" id="sfxVolume" min="0" max="1" step="0.1" value="0.5"></label>
             </div>
         </div>
 
-        <div class="menu-footer">
-            PROJECT ARCHITECT: <strong>Carlos A. B. Oliveira [MecStrike]</strong><br>
-            <span class="company-text">PARALLAX GAMES &copy; ALL RIGHTS RESERVED</span>
-        </div>
+        </main>
+        <footer>Carlos A. B. Oliveira &nbsp; / &nbsp; MecStrike <span data-i18n="controls"></span></footer>
     </div>
+    <dialog id="boards">
+        <h2>Ranking &nbsp; / &nbsp; Top 10</h2>
+        <p data-i18n="explain"></p>
+        <div class="columns"><section><h3>Solo · Local</h3><ol id="soloList"></ol></section>
+        <section><h3>Battle Royale</h3><ol id="topList"></ol></section></div>
+        <form method="dialog"><button data-i18n="lore_return"></button></form>
+    </dialog>
+    <dialog id="arena">
+        <h2 id="match" aria-live="polite"></h2>
+        <canvas id="field" width="720" height="720" hidden></canvas>
+        <p data-i18n="guide"></p>
+        <form method="dialog"><button data-i18n="lore_return"></button></form>
+    </dialog>
 
     <div id="loreMenu" class="glass-panel center-panel" style="display: none; height: 85vh; max-height: 800px;">
         <h1 class="epic-title" style="font-size: 2.5rem; letter-spacing: 8px; margin-bottom: 10px;" data-i18n="lore_title">ARCHIVES</h1>
@@ -74,13 +88,7 @@
         <div class="lore-content custom-scrollbar" style="text-align: center;">
             <p data-i18n="supp_thanks" style="font-size: 16px; color: #fff; margin-bottom: 25px;">Thank you for playing Neon Survivor! Your survival helps keep the Grid alive.</p>
 
-            <h3 class="neon-text-blue" data-i18n="supp_features_title">UPCOMING PROTOCOLS [ROADMAP]:</h3>
-            <ul style="list-style: none; padding: 0; color: #0ff; line-height: 2;">
-                <li data-i18n="supp_f1">• Save System</li>
-                <li data-i18n="supp_f2">• Global Player Rankings</li>
-                <li data-i18n="supp_f3">• New Grid Maps & Biomes</li>
-            </ul>
-
+            <figure id="donate" hidden><img width="224" height="224" alt="QR Code PicPay"><figcaption>Pix · PicPay</figcaption></figure>
             <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,0,255,0.3);">
                 <p class="neon-text-pink" style="margin-bottom: 5px;" data-i18n="supp_contact">Report anomalies and bugs to:</p>
                 <a href="mailto:procbrito@gmail.com" style="color: #fff; text-decoration: none; font-size: 18px; letter-spacing: 2px; text-shadow: 0 0 10px #fff;">procbrito@gmail.com</a>
@@ -161,7 +169,7 @@
 
     <script>
         document.addEventListener('touchmove', function (e) {
-            if (e.target.id === 'gameCanvas') e.preventDefault();
+            if (e.target.tagName === 'CANVAS') e.preventDefault();
         }, { passive: false });
     </script>
     <script type="module" src="js/game.js"></script>

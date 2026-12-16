@@ -91,6 +91,13 @@ export class Enemy {
     draw(ctx) {
         ctx.save();
         ctx.translate(this.x, this.y);
+        if (!this.isBoss && this.hp < this.maxHp) {
+            const y = -this.size * .65 - 4;
+            ctx.fillStyle = '#283849';
+            ctx.fillRect(-14,y,28,3);
+            ctx.fillStyle = this.baseColor;
+            ctx.fillRect(-14,y,28 * Math.max(0,this.hp/this.maxHp),3);
+        }
         ctx.rotate(this.rotation);
 
         if (this.type === 'tank' || this.type === 'elite') ctx.lineWidth = 6;

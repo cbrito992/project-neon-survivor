@@ -2,6 +2,7 @@
 // MOTOR DE RENDERIZAÇÃO OTIMIZADO (FALSO NEON)
 // ==========================================
 export function drawNeonShape(ctx, x, y, size, shape, color, isOutlineOnly = false) {
+    const alpha = ctx.globalAlpha;
     ctx.beginPath();
 
     if (shape === 'square') {
@@ -29,19 +30,19 @@ export function drawNeonShape(ctx, x, y, size, shape, color, isOutlineOnly = fal
     if (!isOutlineOnly) {
         // Brilho Externo (Glow)
         ctx.strokeStyle = color;
-        ctx.globalAlpha = 0.4;
+        ctx.globalAlpha = alpha * 0.4;
         ctx.lineWidth = size * 0.25; // Espessura dinâmica
         ctx.stroke();
 
         // Núcleo Sólido
         ctx.strokeStyle = '#ffffff';
-        ctx.globalAlpha = 1.0;
+        ctx.globalAlpha = alpha;
         ctx.lineWidth = 2;
         ctx.stroke();
     } else {
         // Apenas a linha (Usado para o Escudo)
         ctx.strokeStyle = color;
-        ctx.globalAlpha = 1.0;
+        ctx.globalAlpha = alpha;
         ctx.lineWidth = 2;
         ctx.stroke();
     }

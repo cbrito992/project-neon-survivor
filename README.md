@@ -1,32 +1,23 @@
-# Neon Survivor: Shapewalker
+# Neon Survivor · Shapewalker
 
-Roguelite de sobrevivência feito com Canvas e JavaScript, inspirado no ritmo de jogos como *Vampire Survivors*.
+Com Node.js 24, rode `node server.mjs` e abra http://localhost:8080. Não há pacotes para instalar. Abra duas abas e clique em Battle Royale nas duas para testar a fila. Execute `node test.mjs` para verificar combate, sorteio de melhorias e uma partida com dois clientes e banco temporário.
 
-## Executar localmente
+## Jogar
 
-Como o projeto usa módulos JavaScript, abra-o por um servidor local:
+Use WASD, setas ou arraste no campo. O disparo é automático. No solo, espaço pausa e Esc sai. Os dez melhores tempos de partidas encerradas por derrota ficam neste navegador. A posição durante a partida compara seu tempo com os recordes no início da rodada. Empates de tempo compartilham a posição provisória.
 
-```bash
-python -m http.server 8080
-```
+No Battle Royale, a contagem de seis segundos começa com dois jogadores. Entram até oito por sala. O aro azul identifica seu piloto. O triângulo causa 14 de dano por acerto, o círculo se move mais rápido e o quadrado recebe 15% menos dano de disparos. A zona se fecha em 80 segundos. Sair ou perder a conexão por mais de cinco segundos elimina o jogador. O último sobrevivente vence. Eliminação simultânea pode resultar em empate sem vencedor.
 
-Depois acesse `http://localhost:8080`.
+O servidor calcula a posição, o dano, a zona e o tempo. O ranking compartilhado guarda as dez melhores marcas exibidas por tempo, com vitória como desempate. A estrela marca vitórias. Apelidos são públicos e podem se repetir. O banco guarda as partidas de pelo menos um segundo, sem contas. Não há ranking global para o solo.
 
-## Assets pixel art
+## Balanceamento solo
 
-Os sprites ficam em `assets/` e são ligados ao jogo pelo manifesto `js/assets.js`.
+O escudo absorve primeiro, com excedente descontado da vida. A armadura multiplica o dano por 10 / (10 + armadura). O quadrado parado reduz o impacto em mais 15%. O dano base de cada projétil é 15 × multiplicador / (1 + 0,22 × projéteis adicionais). Cada projétil sorteia seu próprio crítico. A cadência usa um intervalo de 800 ms × (1 − redução de recarga) / (1 + bônus de velocidade de ataque). A previsão de DPS considera todos os projéteis acertando, sem execução nem efeitos temporários.
 
-- Players: `triangle_player.png`, `circle_player.png`, `square_player.png`.
-- Inimigos: `triangle_enemy.png`, `circle_enemy.png`, `square_enemy.png`.
-- Bosses: `triangle_boss.png`, `circle_boss.png`, `square_boss.png`, `hexagon_boss.png`.
-- Projéteis: arquivos `boss_shot_*.png`.
-- Efeitos: aura, explosões e aviso de boss.
+## Hospedagem
 
-O Canvas usa `imageSmoothingEnabled = false` para preservar os pixels. Se algum asset falhar, as formas neon continuam funcionando como fallback.
+Use um processo Node persistente na origem do jogo, com HTTPS no proxy e armazenamento persistente. PORT define a porta. DB_PATH define o arquivo SQLite, por exemplo /data/arena.sqlite. Mantenha uma única réplica, pois as salas ficam em memória. Reiniciar encerra as salas. Hospedagem puramente estática funciona para o solo e o Pix. Ela não inicia o servidor da arena. Para manter o front-end separado, encaminhe /api/arena e /api/ranking para esse processo pela mesma origem.
 
-## Caminho para Steam e ranking
+Esta é uma versão de teste. A simulação roda a 30 passos por segundo e recebe comandos por HTTP, com no máximo cerca de 14 atualizações por segundo por cliente. Antes de abrir ao público, configure limites de requisições no proxy, teste carga e latência e estabeleça uma política de retenção e moderação de apelidos.
 
-- Empacotamento desktop: Electron ou Tauri; Tauri tende a gerar builds menores.
-- Integração Steam: Steamworks SDK por uma camada compatível.
-- Ranking global: Steam Leaderboards na Steam ou backend próprio para compartilhar ranking com a web.
-- A pontuação deve ser validada para dificultar adulterações enviadas pelo navegador.
+O QR Pix do menu Apoiar está em assets/picpay.svg. A chave de e-mail pode ser lida por qualquer pessoa com acesso à imagem. O jogo não recebe confirmação de pagamento.

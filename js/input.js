@@ -10,7 +10,7 @@ window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
 
 // Captura de Toque e Arraste (Mobile)
 window.addEventListener('touchstart', e => {
-    if (e.target.tagName === 'BUTTON' || e.target.closest('.neon-panel') || e.target.closest('.glass-panel')) return;
+    if (e.target.tagName !== 'CANVAS') return;
     touchStartX = e.touches[0].clientX;
     touchStartY = e.touches[0].clientY;
     joystick.active = true;
@@ -41,3 +41,9 @@ window.addEventListener('touchend', () => {
 export function isPressed(key) {
     return !!keys[key.toLowerCase()];
 }
+function clearInput() {
+    for (const key of Object.keys(keys)) delete keys[key];
+    Object.assign(joystick, {active:false,x:0,y:0});
+}
+window.addEventListener('blur',clearInput);
+window.addEventListener('touchcancel',clearInput);

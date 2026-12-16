@@ -6,7 +6,7 @@ export class ParticleSystem {
     }
 
     createExplosion(x, y, color, shape) {
-        for (let i = 0; i < 15; i++) {
+        for (let i = 0; i < 10 && this.particles.length < 160; i++) {
             this.particles.push({
                 x: x,
                 y: y,

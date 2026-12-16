@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <radialGradient id="sky" cx=".32" cy=".58" r=".58"><stop stop-color="#663856"/><stop offset=".56" stop-color="#192238"/><stop offset="1" stop-color="#080e19"/></radialGradient>
+ <linearGradient id="disc" x2="0" y2="1"><stop stop-color="#ffe2a4"/><stop offset=".55" stop-color="#ff8866"/><stop offset="1" stop-color="#eb3864"/></linearGradient>
+ <pattern id="dust" width="373" height="267" patternUnits="userSpaceOnUse"><path stroke="#f8eaff" opacity=".7" d="M32 65h2m27 75h1m183 18h2M171 18h1m77 18h2M320 201h1M89 229h2M270 242h2M91 87h1M320 124h2M211 98h1"/><path fill="#a6e8f9" d="M153 185l1-5 1 5 5 1-5 1-1 5-1-5-5-1z"/></pattern>
+ <clipPath id="band"><path d="M0 50h900v310H0zM0 364h900v32H0zM0 402h900v28H0zM0 438h900v24H0zM0 472h900v21H0zM0 505h900v17H0zM0 537h900v13H0zM0 567h900v10H0zM0 596h900v7H0z"/></clipPath>
+</defs>
+<path fill="url(#sky)" d="M0 0h1440v900H0z"/><path fill="url(#dust)" d="M0 0h1440v900H0z"/>
+<circle cx="460" cy="407" r="226" fill="url(#disc)" clip-path="url(#band)"/>
+<g fill="none" stroke="#ffc399" stroke-width="1"><circle cx="460" cy="407" r="242" opacity=".45"/><ellipse cx="460" cy="407" rx="473" ry="125" transform="rotate(-24 460 407)" opacity=".65"/></g>
+<path fill="#2d2541" stroke="#e37686" d="M-10 497L110 561 208 510 306 579 375 556 485 610 587 560 671 577 804 445 962 616 1440 520V720H-10Z"/>
+<path fill="#10182b" stroke="#89628b" d="M-10 436L65 506 84 495 199 591 263 575 361 626 485 639 562 612 609 620 742 549 790 550 884 457 1097 597 1445 423V910H-10Z"/>
+<path fill="#342944" d="M0 446L65 506 84 495 199 591 92 528 102 552ZM263 575l98 51-92-28-64 7ZM884 457l-94 93 22-3-70 57zM742 549l-133 71 84-30z"/>
+<path fill="#080f1e" d="M0 590L220 644 460 652 770 619 1440 526V900H0Z"/>
+<path stroke="#528da2" opacity=".45" d="M0 658H1440M0 670H1440M0 691H1440M0 724H1440M0 778H1440M0 862H1440M-10 728L460 652 -10 817M80 910L460 652 289 910M460 910V652L631 910M840 910L460 652 1220 910M1440 812L460 652 1440 730"/>
+<path fill="#72eef4" d="M364 900l96-229-82 229zm172 0-76-229 90 229z"/>
+<g transform="translate(460 687)"><path fill="#080d17" stroke="#93f7ff" stroke-width="3" d="M0-56L64 35 0 15-64 35Z"/><path fill="#53d7e4" d="M0-49L-6 4-53 26ZM0-49L7 4 52 26Z"/><path fill="#fff" d="M0-35L-3 0H3ZM-38 25L0 9 38 25 0 15Z"/></g>
+</svg>

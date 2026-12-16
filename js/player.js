@@ -1,3 +1,4 @@
+import { absorb } from './balance.js';
 import { isPressed, joystick } from './input.js';
 import { drawNeonShape } from './shapes.js';
 import { FACTIONS } from './config.js';
@@ -19,6 +20,7 @@ export class Player {
         this.friction = 0.85;
 
         this.level = 1;
+        this.ranks = {};
         this.colorPhase = 0;
 
         this.stats = {
@@ -29,7 +31,7 @@ export class Player {
             maxHpMult: 1.0,
             armor: 0,
             regen: 0,
-            cooldownRed: 0,
+            haste: 0, cooldownRed: 0,
             projCount: 1,
             projSize: 1.0,
             magnet: 1.0
@@ -74,17 +76,6 @@ export class Player {
         if (this.colorPhase < 3) this.colorPhase++;
     }
 
-    recalculateStats() {
-        const oldHpMax = this.hpMax;
-        const oldShieldMax = this.shieldMax;
-
-        this.hpMax = 100 * this.stats.maxHpMult;
-        this.shieldMax = 100 * this.stats.maxHpMult;
-
-        this.hp = (this.hp / oldHpMax) * this.hpMax;
-        this.shield = (this.shield / oldShieldMax) * this.shieldMax;
-    }
-
     get shieldRadius() {
         return (this.size * this.shieldScaleBase) / 2;
     }
@@ -110,7 +101,7 @@ export class Player {
             else this.momentum = 0;
         }
 
-        let finalSpeedMult = this.stats.speedMult + this.momentum;
+        const finalSpeedMult = (this.stats.speedMult + this.momentum) / Math.max(1, Math.hypot(ax,dy) / this.accel);
 
         this.vx += ax * finalSpeedMult * deltaFrames;
         this.vy += dy * finalSpeedMult * deltaFrames;
@@ -131,7 +122,7 @@ export class Player {
             x: this.x, y: this.y, rot: this.rotation,
             hasShield: this.shield > 0, shieldRatio: this.shield / this.shieldMax
         });
-        if (this.trail.length > 8) this.trail.pop();
+        if (this.trail.length > 4) this.trail.pop();
     }
 
     takeDamage(baseDamage) {
@@ -143,15 +134,7 @@ export class Player {
             finalDamage *= 0.85;
         }
 
-        finalDamage = Math.max(0.1, finalDamage - this.stats.armor);
-
-        if (this.shield > 0) {
-            this.shield -= finalDamage;
-            if (this.shield < 0) this.shield = 0;
-        } else {
-            this.hp -= (finalDamage * 2);
-            if (this.hp < 0) this.hp = 0;
-        }
+        absorb(this, finalDamage);
         return true;
     }
 
